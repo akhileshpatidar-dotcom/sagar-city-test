@@ -42,7 +42,7 @@ const MASTER_SECURE_API_URL = "";        (function () {
         // SHMS->"shms" | Stock->"Stock"/"Material" | Revenue->"revenue"/"Revenue"
         // Staff Admin->"staffAdmin" | Court Case->"courtCase" | VR Download Log->"vrDownloadLog"
         // =====================================================================
-        const scriptURL = "";
+        const scriptURL = "https://script.google.com/macros/s/AKfycbyYlEl3tW7m_4_Myw3knUwNtHLgQwffa8JbKMSe4annv9gGMbRHlSegsg0zwW8vX6ee/exec";
         // TODO: vr-download-log-submit-script.gs deploy karke jo Web App URL milega, wahi
         // yahan paste karo. Jab tak yeh khaali hai, tab tak logVrDownload() chup-chap kuch
         // nahi karega (koi error nahi aayega) - is se koi existing feature disturb nahi hoga.
@@ -96,7 +96,7 @@ const MASTER_SECURE_API_URL = "";        (function () {
         const vehicleReadingCsvUrl = "";
         const vehicleReadingSubmitScriptUrl = "";
         const vehicleReadingVehicles = ["407- MP22ZB6089", "BOLERO- MP22ZL3256", "407- MP22ZL8832", "CAMPER- MP22G4342"];
-        const revenueCollectionSubmitScriptUrl = "";
+        const revenueCollectionSubmitScriptUrl = "https://script.google.com/macros/s/AKfycbyYlEl3tW7m_4_Myw3knUwNtHLgQwffa8JbKMSe4annv9gGMbRHlSegsg0zwW8vX6ee/exec";
         const revenueOfflineQueueStorageKey = "sagar-revenue-offline-submit-queue-v1";
         // Meeter Cheking (2026-09-10 addition) - abhi sirf SEONI (T) DC ke liye live hai.
         // Forward-compatible design (user requirement): future me kisi aur DC me yeh feature
