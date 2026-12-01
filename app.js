@@ -10834,7 +10834,7 @@ const MASTER_SECURE_API_URL = "";        (function () {
             if (!box) return;
             box.innerHTML = getDivisionDcNames(SAGAR_DIVISION_KEY_).map((dc, i) => {
                 const arg = JSON.stringify(dc).replace(/"/g, "&quot;");
-                return '<div class="list-item home-legacy-division-card ' + SAGAR_HOME_GRADS_[i % SAGAR_HOME_GRADS_.length] + '" onclick="sagarOpenDc_(' + arg + ')" style="margin-bottom:16px;">'
+                return '<div class="list-item home-legacy-division-card sagar-dc-card" onclick="sagarOpenDc_(' + arg + ')" style="margin-bottom:10px;">'
                     + '<span class="home-card-icon" aria-hidden="true">⚡</span>'
                     + '<div class="item-title">' + escapeHtml(dc) + '</div><div class="item-subtitle">DC</div>'
                     + '<span class="home-card-chevron" aria-hidden="true">›</span></div>';

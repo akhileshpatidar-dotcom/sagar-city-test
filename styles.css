@@ -1026,3 +1026,11 @@
 @media (prefers-reduced-motion: reduce) {
   #home-view .home-logo-watermark img.home-logo-watermark-shine { display: none !important; }
 }
+
+
+/* SAGAR CITY DIVISION: smaller white DC cards on Home (text highlighted) */
+#home-view .home-legacy-division-card.sagar-dc-card { background: #ffffff !important; background-image: none !important; clip-path: none; border-radius: 14px; border: 1px solid #dbe4f0; border-left: 5px solid var(--theme-color, #2563eb); min-height: 56px; padding: 8px 40px 8px 44px; filter: none; box-shadow: 0 2px 6px rgba(15,23,42,.08); }
+#home-view .home-legacy-division-card.sagar-dc-card .item-title { font-size: 1.02rem; font-weight: 800; letter-spacing: .3px; color: var(--theme-color, #1e40af); }
+#home-view .home-legacy-division-card.sagar-dc-card .item-subtitle { font-size: .68rem; font-weight: 700; color: #64748b; }
+#home-view .home-legacy-division-card.sagar-dc-card .home-card-icon { font-size: 1.05rem; left: 14px; color: var(--theme-color, #2563eb); }
+#home-view .home-legacy-division-card.sagar-dc-card .home-card-chevron { font-size: 1.5rem; right: 14px; color: var(--theme-color, #2563eb); }
