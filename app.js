@@ -258,6 +258,7 @@ const MASTER_SECURE_API_URL = "";        (function () {
         let revenueCollectionLoadedByDc = {};
         let currentRevenueRecord = null;
         let revenueTdPhotoDataUrl = "", revenueTdPhotoName = "";
+        let revenueTdPhotos = [], revenueTdGeo = null, sagarGpsLastMeta_ = null; // ACTION TAKEN: up to 3 GPS photos
         let revenuePaidUploadUnlocked = false;
         let revenueUploadedPaidCache = {};
         // 2026-10-28 (USER REQUEST - report speed): Master rows / Cash List rows har report me dobara-dobara na banen -
@@ -570,7 +571,7 @@ const MASTER_SECURE_API_URL = "";        (function () {
                     }
                 }
             } catch (_) {
-                showFreshDataWarning_(`Fresh data for DC ${normalized} could not be loaded; showing previously saved data.`);
+                showFreshDataWarning_(`Fresh data for Zone ${normalized} could not be loaded; showing previously saved data.`);
                 try {
                     const cachedRaw = localStorage.getItem(`${dcCsvCacheStoragePrefix}${normalized}`) || "";
                     const parsedRows = isLikelyCsvPayload(cachedRaw) ? parseConsumerCsv(cachedRaw) : [];
@@ -781,7 +782,7 @@ const MASTER_SECURE_API_URL = "";        (function () {
             if (dateInput && !dateInput.value) dateInput.value = getTodayIsoDate();
             if (monthInput && !monthInput.value) monthInput.value = getTodayIsoDate().slice(0, 7);
             const scopeLabel = document.getElementById("mobile-update-report-scope-label");
-            if (scopeLabel) scopeLabel.innerText = activeDC ? `DC: ${activeDC} - Total / Updated / Pending consumer` : "Total / Updated / Pending consumer";
+            if (scopeLabel) scopeLabel.innerText = activeDC ? `Zone: ${activeDC} - Total / Updated / Pending consumer` : "Total / Updated / Pending consumer";
             setMobileUpdateReportMode(mobileUpdateReportMode || "ALL");
         }
 
@@ -923,7 +924,7 @@ const MASTER_SECURE_API_URL = "";        (function () {
             const isRenderValid = () => renderToken === mobileUpdateReportRenderToken && document.getElementById("mobile-update-report-view")?.classList.contains("active");
             const progress = renderSyncingProgress(tableBox, isRenderValid, "SYNCING DATA... PLEASE WAIT");
             try {
-                if (!dcName) throw new Error("DC is not selected");
+                if (!dcName) throw new Error("Zone is not selected");
                 await ensureConsumerDataLoadedFor([dcName]);
                 const cloudData = await fetchMobileUpdateDcSummary_(dcName);
                 if (!isRenderValid()) { progress.stop(); return; }
@@ -960,8 +961,8 @@ const MASTER_SECURE_API_URL = "";        (function () {
                 const bodyRows = rows.map((row) => [row.name, row.total, row.updated, row.total - row.updated]);
                 const period = getMobileUpdateReportPeriod();
                 const periodLabel = period.mode === "ALL" ? "All Time" : (period.label || period.dStr || period.mStr || "All Time");
-                const reportTitle = `Mobile No Update Report - DC ${activeDC}`;
-                const scopeLine = `Scope: DC - ${activeDC}`;
+                const reportTitle = `Mobile No Update Report - Zone ${activeDC}`;
+                const scopeLine = `Scope: Zone - ${activeDC}`;
                 const periodLine = `Period: ${periodLabel}`;
                 const fileName = `${reportTitle}-${periodLabel}`.replace(/[\\/:*?"<>|]+/g, "_");
                 if (type === "PDF") {
@@ -1025,7 +1026,7 @@ const MASTER_SECURE_API_URL = "";        (function () {
             mobileUpdateWrongListHq = "";
             mobileUpdateWrongListVillage = "";
             const scopeLabel = document.getElementById("mobile-update-wrong-list-scope-label");
-            if (scopeLabel) scopeLabel.innerText = activeDC ? `DC: ${activeDC} - Consumers with Wrong / Missing Mobile No` : "Consumers with Wrong / Missing Mobile No";
+            if (scopeLabel) scopeLabel.innerText = activeDC ? `Zone: ${activeDC} - Consumers with Wrong / Missing Mobile No` : "Consumers with Wrong / Missing Mobile No";
             loadMobileUpdateWrongListData();
         }
 
@@ -1103,7 +1104,7 @@ const MASTER_SECURE_API_URL = "";        (function () {
             if (summaryBox) summaryBox.innerHTML = "";
             const progress = renderSyncingProgress(tableBox, isRenderValid, "SYNCING DATA... PLEASE WAIT");
             try {
-                if (!dcName) throw new Error("DC is not selected");
+                if (!dcName) throw new Error("Zone is not selected");
                 await ensureConsumerDataLoadedFor([dcName]);
                 const cloudData = await fetchMobileUpdateDcSummary_(dcName);
                 if (!isRenderValid()) { progress.stop(); return; }
@@ -1252,8 +1253,8 @@ const MASTER_SECURE_API_URL = "";        (function () {
             try {
                 const summaryHeaders = ["HQ NAME", "TOTAL WRONG", "UPDATED"];
                 const summaryBodyRows = mobileUpdateWrongListSummaryRows.map((row) => [row.hqName, row.total, row.updated]);
-                const reportTitle = `Wrong Mobile No List - DC ${activeDC}`;
-                const scopeLine = `Scope: DC - ${activeDC} (All HQ)`;
+                const reportTitle = `Wrong Mobile No List - Zone ${activeDC}`;
+                const scopeLine = `Scope: Zone - ${activeDC} (All HQ)`;
                 const fileName = `${reportTitle}`.replace(/[\/:*?"<>|]+/g, "_");
                 if (type === "PDF") {
                     if (!window.jspdf?.jsPDF) { setMobileUpdateWrongListDownloadState(false, "PDF library could not be loaded", false); return; }
@@ -1303,8 +1304,8 @@ const MASTER_SECURE_API_URL = "";        (function () {
                 const headers = MOBILE_UPDATE_WRONG_LIST_DETAIL_HEADERS;
                 const bodyRows = mobileUpdateWrongListCurrentDetailRows.map((row, index) => [index + 1, row.ivrsNo, row.consumerName, row.village, row.rawMobile || "EMPTY", row.reason || ""]);
                 const scopeText = mobileUpdateWrongListVillage ? `HQ ${mobileUpdateWrongListHq} - Village ${mobileUpdateWrongListVillage}` : `HQ ${mobileUpdateWrongListHq}`;
-                const reportTitle = `Wrong Mobile No List - DC ${activeDC} - ${scopeText}`;
-                const scopeLine = `Scope: DC - ${activeDC} (${scopeText})`;
+                const reportTitle = `Wrong Mobile No List - Zone ${activeDC} - ${scopeText}`;
+                const scopeLine = `Scope: Zone - ${activeDC} (${scopeText})`;
                 const fileName = `${reportTitle}`.replace(/[\/:*?"<>|]+/g, "_");
                 if (type === "PDF") {
                     if (!window.jspdf?.jsPDF) { setMobileUpdateWrongListDownloadState(false, "PDF library could not be loaded", false); return; }
@@ -1343,7 +1344,7 @@ const MASTER_SECURE_API_URL = "";        (function () {
             if (dateInput && !dateInput.value) dateInput.value = getTodayIsoDate();
             if (monthInput && !monthInput.value) monthInput.value = getTodayIsoDate().slice(0, 7);
             const scopeLabel = document.getElementById("mobile-update-list-scope-label");
-            if (scopeLabel) scopeLabel.innerText = activeDC ? `DC: ${activeDC} - Only UPDATED Consumers (Correct Mobile No)` : "Only UPDATED Consumers (Correct Mobile No)";
+            if (scopeLabel) scopeLabel.innerText = activeDC ? `Zone: ${activeDC} - Only UPDATED Consumers (Correct Mobile No)` : "Only UPDATED Consumers (Correct Mobile No)";
             setMobileUpdateListMode(mobileUpdateListMode || "ALL");
         }
 
@@ -1451,7 +1452,7 @@ const MASTER_SECURE_API_URL = "";        (function () {
             const isRenderValid = () => renderToken === mobileUpdateListRenderToken && document.getElementById("mobile-update-list-view")?.classList.contains("active");
             const progress = renderSyncingProgress(summaryBox, isRenderValid, "SYNCING DATA... PLEASE WAIT");
             try {
-                if (!dcName) throw new Error("DC is not selected");
+                if (!dcName) throw new Error("Zone is not selected");
                 await ensureConsumerDataLoadedFor([dcName]);
                 const cloudData = await fetchMobileUpdateDcSummary_(dcName);
                 if (!isRenderValid()) { progress.stop(); return; }
@@ -1486,8 +1487,8 @@ const MASTER_SECURE_API_URL = "";        (function () {
                 const bodyRows = rows.map((row, index) => [index + 1, row.status, row.ivrsNo, row.consumerName, row.hqName, row.village, row.oldMobile, row.updatedMobile, row.updatedDate]);
                 const period = getMobileUpdateListPeriod();
                 const periodLabel = period.mode === "ALL" ? "All Time" : (period.label || period.dStr || period.mStr || "All Time");
-                const reportTitle = `Mobile No Update List - DC ${activeDC}`;
-                const scopeLine = `Scope: DC - ${activeDC}  |  Status: Updated Only (Correct Mobile No)`;
+                const reportTitle = `Mobile No Update List - Zone ${activeDC}`;
+                const scopeLine = `Scope: Zone - ${activeDC}  |  Status: Updated Only (Correct Mobile No)`;
                 const periodLine = `Period: ${periodLabel}`;
                 const fileName = `Mobile-No-Update-List-${activeDC}-UPDATED-${periodLabel}`.replace(/[\\/:*?"<>|]+/g, "_");
                 if (type === "PDF") {
@@ -1758,7 +1759,7 @@ const MASTER_SECURE_API_URL = "";        (function () {
                         if (statusBox) {
                             statusBox.style.background = "#ecfdf5";
                             statusBox.style.color = "#047857";
-                            statusBox.innerText = "Excel Automation tool updated - it will reflect in all DCs immediately";
+                            statusBox.innerText = "Excel Automation tool updated - it will reflect in all Zones immediately";
                         }
                         showToast("Tool updated", true);
                     } else {
@@ -1858,7 +1859,7 @@ const MASTER_SECURE_API_URL = "";        (function () {
                         if (statusBox) {
                             statusBox.style.background = "#ecfdf5";
                             statusBox.style.color = "#047857";
-                            statusBox.innerText = "Panchnama tool updated - it will reflect in all DCs immediately";
+                            statusBox.innerText = "Panchnama tool updated - it will reflect in all Zones immediately";
                         }
                         showToast("Tool updated", true);
                     } else {
@@ -1956,7 +1957,7 @@ const MASTER_SECURE_API_URL = "";        (function () {
                         if (statusBox) {
                             statusBox.style.background = "#ecfdf5";
                             statusBox.style.color = "#047857";
-                            statusBox.innerText = "Arrange Excel File tool updated - it will reflect in all DCs immediately";
+                            statusBox.innerText = "Arrange Excel File tool updated - it will reflect in all Zones immediately";
                         }
                         showToast("Tool updated", true);
                     } else {
@@ -2053,7 +2054,7 @@ const MASTER_SECURE_API_URL = "";        (function () {
                         if (statusBox) {
                             statusBox.style.background = "#ecfdf5";
                             statusBox.style.color = "#047857";
-                            statusBox.innerText = "Image To Excel Converter tool updated - it will reflect in all DCs immediately";
+                            statusBox.innerText = "Image To Excel Converter tool updated - it will reflect in all Zones immediately";
                         }
                         showToast("Tool updated", true);
                     } else {
@@ -2092,8 +2093,8 @@ const MASTER_SECURE_API_URL = "";        (function () {
                 let scNpMsg_ = "Record Not Found!";
                 try {
                     const cfgNp_ = getDcConfigByName(activeDC);
-                    if (!cfgNp_?.csvUrl) scNpMsg_ = scDivMasterNotUploaded_(activeDC) ? "Master data not provided by DC incharge" : "Master data could not be loaded. Please try again.";
-                    else if (await isDcMasterSheetHeaderOnly_(cfgNp_.csvUrl)) scNpMsg_ = "Master data not provided by DC incharge";
+                    if (!cfgNp_?.csvUrl) scNpMsg_ = scDivMasterNotUploaded_(activeDC) ? "Master data not provided by Zone incharge" : "Master data could not be loaded. Please try again.";
+                    else if (await isDcMasterSheetHeaderOnly_(cfgNp_.csvUrl)) scNpMsg_ = "Master data not provided by Zone incharge";
                 } catch (_) {}
                 return showToast(scNpMsg_, false);
             }
@@ -2912,11 +2913,11 @@ const MASTER_SECURE_API_URL = "";        (function () {
         const SC_DIVMASTER_SRC_KEY_ = "sc-divmaster-src-v1";
         const SC_DIVMASTER_COLS_ = [
             { name: "IVRS NO", keys: ["IVRSNO", "IVRS", "IVRSNUMBER"] },
-            { name: "DC NAME", keys: ["DCNAME"], optional: true }, // upload par app khud DC ka naam bharta hai (file ki value ignore)
+            { name: "ZONE NAME", keys: ["ZONENAME", "DCNAME"], optional: true }, // upload par app khud DC ka naam bharta hai (file ki value ignore)
             { name: "CONSUMER NAME", keys: ["CONSUMERNAME"] },
             { name: "FATHER NAME", keys: ["FATHERNAME", "FATHER"] },
-            { name: "VILLAGE", keys: ["VILLAGE"] },
-            { name: "HQ NAME", keys: ["HQNAME", "HQ"] },
+            { name: "GROUP", keys: ["GROUP", "VILLAGE"] },
+            { name: "FEEDER NAME", keys: ["FEEDERNAME", "FEEDER", "HQNAME", "HQ"] },
             { name: "CONNECTION DATE", keys: ["CONNECTIONDATE", "DATEOFCONNECTION"], optional: true },
             { name: "CONSUMER STATUS", keys: ["CONSUMERSTATUS"], optional: true },
             { name: "BENEFICIARY", keys: ["BENEFICIARY", "BENEFICIARYNAME"], optional: true },
@@ -2941,7 +2942,7 @@ const MASTER_SECURE_API_URL = "";        (function () {
             }));
             return map;
         })();
-        const SC_DIVMASTER_DCNAME_IDX_ = SC_DIVMASTER_COLS_.findIndex((c) => c.name === "DC NAME");
+        const SC_DIVMASTER_DCNAME_IDX_ = SC_DIVMASTER_COLS_.findIndex((c) => c.name === "ZONE NAME");
         let scDivMasterMeta_ = {};
         let scDivMasterRefreshing_ = null;
         let scDivMasterLastAt_ = 0;
@@ -3190,7 +3191,7 @@ const MASTER_SECURE_API_URL = "";        (function () {
             const headerOnlyFlags = await Promise.all(failedDcsRaw.map((dcName) => isDcMasterSheetHeaderOnly_(getDcConfigByName(dcName)?.csvUrl)));
             const failedDcs = failedDcsRaw.filter((dcName, i) => !headerOnlyFlags[i]);
             if (failedDcs.length) {
-                const error = new Error(`Master consumer data could not be loaded for these DCs: ${failedDcs.join(", ")}`);
+                const error = new Error(`Master consumer data could not be loaded for these Zones: ${failedDcs.join(", ")}`);
                 error.failedDcs = failedDcs;
                 throw error;
             }
@@ -3273,7 +3274,7 @@ const MASTER_SECURE_API_URL = "";        (function () {
             // mismatch fallback).
             if (paidInfo?.reconciled) {
                 if (paidInfo.legacyAmbiguous) {
-                    const dcLabel = row.dcName || row.dc_name || "unknown DC";
+                    const dcLabel = row.dcName || row.dc_name || "unknown Zone";
                     throw new Error(`Legacy ambiguous payment record found (${dcLabel}/${ivrs}); the report was not generated to avoid wrong figures. Please correct the Cash List / payment rows and run again.`);
                 }
                 const bucketCategory = revenueCategoryList.includes(category) ? category : "OTHER";
@@ -3615,7 +3616,7 @@ const MASTER_SECURE_API_URL = "";        (function () {
         // =====================================================================
         // Revenue Freeze Tracking (2026-09-12)
         // =====================================================================
-        // Admin ke "🧊 Freeze Now (All DC)" button se chalta hai - ALL 24 DC ka
+        // Admin ke "🧊 Freeze Now (All Zones)" button se chalta hai - ALL 24 DC ka
         // Non-Payee 3M/6M/Since Connection aur Top 20/50 Defaulters data ek
         // sath (CIRCLE scope par) build karke, backend (freeze-tracking-submit-
         // script.gs, apni alag Sheet) me snapshot save kar deta hai. Existing
@@ -3763,8 +3764,8 @@ const MASTER_SECURE_API_URL = "";        (function () {
                     { key: "NP6", label: "Non Payee 6M", rows: toFreezeRows(np6) },
                     { key: "SINCE_CONNECTION", label: "Since Connection", rows: toFreezeRows(sinceConn) },
                     { key: "NP5Y", label: "Non Payee 5 Years", rows: toFreezeRows(np5y) },
-                    { key: "TOP20", label: "Top 20 (DC)", rows: toFreezeRows(top20) },
-                    { key: "TOP50", label: "Top 50 (DC)", rows: toFreezeRows(top50) },
+                    { key: "TOP20", label: "Top 20 (Zone)", rows: toFreezeRows(top20) },
+                    { key: "TOP50", label: "Top 50 (Zone)", rows: toFreezeRows(top50) },
                     { key: "TOP20_DIVISION", label: "Top 20 (Division)", rows: toFreezeRows(topDivision20) },
                     { key: "TOP50_DIVISION", label: "Top 50 (Division)", rows: toFreezeRows(topDivision50) },
                     { key: "TOP20_CIRCLE", label: "Top 20 (Circle)", rows: toFreezeRows(topCircle20) },
@@ -3871,10 +3872,10 @@ const MASTER_SECURE_API_URL = "";        (function () {
         }
 
         // =====================================================================
-        // USER REQUEST (2026-09-25): "Baad me live hui DC" ka data Freeze Report
+        // USER REQUEST (2026-09-25): "Baad me live hui Zone" ka data Freeze Report
         // (DC/Division/Circle) me nahi dikhta tha - kyonki chalu freeze (jaise
         // 14/09/2026) us din bana tha jab in DC ki master sheet khaali thi. Admin
-        // panel ka "➕ Nayi DC Freeze me jodein" button SIRF un DC ka aaj ka
+        // panel ka "➕ Nayi Zone Freeze me jodein" button SIRF un DC ka aaj ka
         // NP3/NP6/Since Connection + DC Top 20/50 usi chalu freeze me jod deta hai
         // (purani DC ka frozen data bilkul nahi chhuta). Division/Circle Top 20/50
         // (user ki choice): purani frozen list + nayi DC ke consumers milakar
@@ -3918,7 +3919,7 @@ const MASTER_SECURE_API_URL = "";        (function () {
                 return `<div style="text-align:center; color:${color}; font-size:0.56rem;">${mark}</div>`;
             };
             const cols = `grid-template-columns:1.5fr repeat(${cats.length}, 1fr) 0.9fr;`;
-            const head = `<div style="display:grid; ${cols} gap:2px; font-size:0.5rem; font-weight:950; color:#64748b; border-bottom:1.5px solid #bae6fd; padding-bottom:3px;"><div>DC</div>${cats.map((c) => `<div style="text-align:center;">${short[c.key] || c.key}</div>`).join("")}<div style="text-align:center;">STATUS</div></div>`;
+            const head = `<div style="display:grid; ${cols} gap:2px; font-size:0.5rem; font-weight:950; color:#64748b; border-bottom:1.5px solid #bae6fd; padding-bottom:3px;"><div>Zone</div>${cats.map((c) => `<div style="text-align:center;">${short[c.key] || c.key}</div>`).join("")}<div style="text-align:center;">STATUS</div></div>`;
             const rows = dcs.map((dc) => {
                 const mine = cats.filter((c) => c.scope.map(normalizeDcName).includes(dc));
                 const n = mine.filter((c) => doneKeys.includes(c.key)).length;
@@ -3928,8 +3929,8 @@ const MASTER_SECURE_API_URL = "";        (function () {
                 return `<div style="display:grid; ${cols} gap:2px; font-size:0.56rem; font-weight:850; color:#0f172a; padding:3px 0; border-bottom:1px solid #f1f5f9; align-items:center;"><div>${escapeHtml(dc)}</div>${cats.map((c) => cell(dc, c)).join("")}<div style="text-align:center; font-weight:950;">${st}</div></div>`;
             }).join("");
             const doneDcs = dcs.filter((dc) => { const mine = cats.filter((c) => c.scope.map(normalizeDcName).includes(dc)); return mine.length > 0 && mine.every((c) => doneKeys.includes(c.key)); }).length;
-            const title = `<div style="font-size:0.64rem; font-weight:950; color:#0e7490; text-align:center; margin-bottom:5px;">DC-wise Freeze Progress - ${doneDcs}/${dcs.length} DC done${finished && doneDcs === dcs.length ? " ✅ SUCCESSFUL" : ""}</div>`;
-            const legend = `<div style="font-size:0.5rem; font-weight:800; color:#64748b; text-align:center; margin-top:4px;">✅ saved &nbsp; ⏳ in progress &nbsp; · waiting &nbsp; ❌ failed &nbsp; - not applicable. A DC is complete only when all its boxes are ✅.</div>`;
+            const title = `<div style="font-size:0.64rem; font-weight:950; color:#0e7490; text-align:center; margin-bottom:5px;">Zone-wise Freeze Progress - ${doneDcs}/${dcs.length} Zone done${finished && doneDcs === dcs.length ? " ✅ SUCCESSFUL" : ""}</div>`;
+            const legend = `<div style="font-size:0.5rem; font-weight:800; color:#64748b; text-align:center; margin-top:4px;">✅ saved &nbsp; ⏳ in progress &nbsp; · waiting &nbsp; ❌ failed &nbsp; - not applicable. A Zone is complete only when all its boxes are ✅.</div>`;
             el.style.display = "block";
             el.innerHTML = title + head + rows + legend;
         }
@@ -3938,7 +3939,7 @@ const MASTER_SECURE_API_URL = "";        (function () {
             if (!box) return;
             box.style.display = "block";
             const note = (t) => { box.innerHTML = `<div style="font-size:0.66rem; font-weight:850; color:#0e7490; text-align:center; padding:6px 0;">${FREEZE_SPINNER_HTML_}${t}</div>`; };
-            note("Checking the status of every DC in the active freeze... (first time may take up to 1 minute)");
+            note("Checking the status of every Zone in the active freeze... (first time may take up to 1 minute)");
             setFreezeAddDcStatus_("", true);
             try {
                 const active = await ensureRevenueFreezeActiveInfo(true);
@@ -3976,9 +3977,9 @@ const MASTER_SECURE_API_URL = "";        (function () {
                     return dcCats.every((k) => !Number(c[k] || 0));
                 });
                 freezeAddDcState_ = { freezeId: active.freeze_id, freezeLabel: active.freeze_label || active.freeze_date, candidates };
-                // USER REQUEST (2026-09-25): "saath me yah bhi dikha de ki kis DC ko freeze karna baaki hai" -
+                // USER REQUEST (2026-09-25): "saath me yah bhi dikha de ki kis Zone ko freeze karna baaki hai" -
                 // sabhi DC ki sthiti (Division-wise): freeze me hai / baaki (sheet me data hai) / sheet khaali.
-                note("Checking master sheets of the remaining DCs...");
+                note("Checking master sheets of the remaining Zones...");
                 if (candidates.length) { try { await ensureRevenueCategoryMasterDataLoaded(candidates); } catch (_) {} }
                 const hasMaster = {};
                 candidates.forEach((dc) => { try { hasMaster[dc] = getRevenueMasterRowsForDc(dc).length > 0; } catch (_) { hasMaster[dc] = false; } });
@@ -4000,12 +4001,12 @@ const MASTER_SECURE_API_URL = "";        (function () {
                     const dcs = getDivisionDcNames(div).map(normalizeDcName);
                     const doneN = dcs.filter((dc) => !candidates.includes(dc)).length;
                     return `<div style="margin-top:8px; font-size:0.66rem; font-weight:950; color:#0e7490;">${escapeHtml(div)} - ${doneN}/${dcs.length} in freeze</div>` +
-                        `<div style="display:grid; grid-template-columns:1.3fr 0.7fr 1.2fr; gap:4px; font-size:0.58rem; font-weight:950; color:#64748b; border-bottom:1.5px solid #bbf7d0; padding:3px 0;"><div>DC</div><div>NP3</div><div>STATUS</div></div>` +
+                        `<div style="display:grid; grid-template-columns:1.3fr 0.7fr 1.2fr; gap:4px; font-size:0.58rem; font-weight:950; color:#64748b; border-bottom:1.5px solid #bbf7d0; padding:3px 0;"><div>ZONE</div><div>NP3</div><div>STATUS</div></div>` +
                         dcs.map(rowHtml).join("");
                 }).join("");
-                const header = `<div style="font-size:0.7rem; font-weight:950; color:#0e7490; text-align:center;">Freeze ${escapeHtml(freezeAddDcState_.freezeLabel)} - DC Status</div>` +
+                const header = `<div style="font-size:0.7rem; font-weight:950; color:#0e7490; text-align:center;">Freeze ${escapeHtml(freezeAddDcState_.freezeLabel)} - Zone Status</div>` +
                     `<div style="font-size:0.62rem; font-weight:850; color:#475569; text-align:center; margin-top:3px;">✅ In Freeze: ${allDcs.length - candidates.length} &nbsp; ⏳ Pending: ${pendingWithData.length} &nbsp; ⚪ Sheet empty: ${candidates.length - pendingWithData.length}</div>`;
-                const action = `<button class="dashboard-btn" style="width:100%; margin-top:10px; background:linear-gradient(135deg,#34d399 0%,#059669 100%); color:#ffffff !important;" onclick="runRevenueFreezeAddDcs()">✅ Freeze Selected DCs</button>` +
+                const action = `<button class="dashboard-btn" style="width:100%; margin-top:10px; background:linear-gradient(135deg,#34d399 0%,#059669 100%); color:#ffffff !important;" onclick="runRevenueFreezeAddDcs()">✅ Freeze Selected Zones</button>` +
                       `<div style="font-size:0.58rem; font-weight:800; color:#64748b; text-align:center; margin-top:6px; line-height:1.45;">⏳ DCs in Pending are already ticked (untick any DC whose data is not yet complete).<br>If the sheet of an already frozen DC has been corrected, tick it <b>🔄 Retry</b> only that DC will be frozen again; the freeze of other DCs remains unchanged.</div>`;
                 box.innerHTML = header + divBlocks + action;
             } catch (error) {
@@ -4015,13 +4016,13 @@ const MASTER_SECURE_API_URL = "";        (function () {
         async function runRevenueFreezeAddDcs() {
             if (!freezeAddDcState_) return showToast("Please load the list first", false);
             const selected = Array.from(document.querySelectorAll(".freeze-add-dc-cb:checked")).map((el) => normalizeDcName(el.value));
-            if (!selected.length) return showToast("Please select at least one DC", false);
+            if (!selected.length) return showToast("Please select at least one Zone", false);
             const { freezeId } = freezeAddDcState_;
             const savedViewLevel = activeViewLevel, savedDC = activeDC, savedDiv = activeDiv;
             const btns = document.querySelectorAll("#freeze-add-dc-box button");
             btns.forEach((b) => { b.disabled = true; });
             try {
-                setFreezeAddDcStatus_("SYNCING DATA... PLEASE WAIT (loading master + cash list of all DCs)", false);
+                setFreezeAddDcStatus_("SYNCING DATA... PLEASE WAIT (loading master + cash list of all Zones)", false);
                 const allDcs = getAllDcNames();
                 activeViewLevel = "CIRCLE"; activeDC = ""; activeDiv = "";
                 await Promise.all([
@@ -4031,7 +4032,7 @@ const MASTER_SECURE_API_URL = "";        (function () {
                 ]);
                 const liveDcs = selected.filter((dc) => getRevenueMasterRowsForDc(dc).length > 0);
                 const emptyDcs = selected.filter((dc) => !liveDcs.includes(dc));
-                if (!liveDcs.length) throw new Error("Master sheet of the selected DC has no data yet: " + emptyDcs.join(", "));
+                if (!liveDcs.length) throw new Error("Master sheet of the selected Zone has no data yet: " + emptyDcs.join(", "));
                 const liveSet = new Set(liveDcs);
                 const inNew = (r) => liveSet.has(normalizeDcName(r.dcName));
 
@@ -4121,8 +4122,8 @@ const MASTER_SECURE_API_URL = "";        (function () {
                     { key: "NP6", label: "Non Payee 6M", rows: toFreezeRows(np6), scope: liveDcs },
                     { key: "SINCE_CONNECTION", label: "Since Connection", rows: toFreezeRows(sinceConn), scope: liveDcs },
                     { key: "NP5Y", label: "Non Payee 5 Years", rows: toFreezeRows(np5y), scope: liveDcs },
-                    { key: "TOP20", label: "Top 20 (DC)", rows: top20, scope: liveDcs },
-                    { key: "TOP50", label: "Top 50 (DC)", rows: top50, scope: liveDcs },
+                    { key: "TOP20", label: "Top 20 (Zone)", rows: top20, scope: liveDcs },
+                    { key: "TOP50", label: "Top 50 (Zone)", rows: top50, scope: liveDcs },
                     { key: "TOP20_DIVISION", label: "Top 20 (Division)", rows: div20.rows, scope: div20.scope },
                     { key: "TOP50_DIVISION", label: "Top 50 (Division)", rows: div50.rows, scope: div50.scope },
                     { key: "TOP20_CIRCLE", label: "Top 20 (Circle)", rows: cir20.rows, scope: cir20.scope },
@@ -4169,19 +4170,19 @@ const MASTER_SECURE_API_URL = "";        (function () {
                 lastRevenueProgressFreezeResult = null;
                 lastRevenueProgressFreezeScopeKey = null;
                 setFreezeAddDcStatus_(`✅ 100% - ${liveDcs.join(", ")} added to freeze ${freezeAddDcState_.freezeLabel} / frozen again. NP3: ${np3.length}, NP6: ${np6.length}, Since Connection: ${sinceConn.length}, Top 20: ${top20.length}, Top 50: ${top50.length}` + (emptyDcs.length ? `\n(Skipped because master sheet is empty: ${emptyDcs.join(", ")})` : ""), true);
-                showToast("Selected DC frozen", true);
+                showToast("Selected Zone frozen", true);
                 await loadFreezeAdminList();
                 await loadFreezeAddDcCandidates();
             } catch (error) {
                 setFreezeAddDcStatus_("Could not be added: " + (error?.message || "error") + " (running it again is safe - no duplicates will be created)", false);
-                showToast("New DC could not be added to the freeze", false);
+                showToast("New Zone could not be added to the freeze", false);
             } finally {
                 activeViewLevel = savedViewLevel; activeDC = savedDC; activeDiv = savedDiv;
                 btns.forEach((b) => { b.disabled = false; });
             }
         }
 
-        // USER REQUEST (2026-09-12): "All DC" wala bulk Freeze/Unfreeze button
+        // USER REQUEST (2026-09-12): "All Zones" wala bulk Freeze/Unfreeze button
         // pehle jaisa hi rehta hai, lekin ab har freeze card me ek DC dropdown
         // (sabhi DC + unka current status) bhi hai - taaki kisi EK particular DC
         // ko unfreeze/reactivate karne se baaki DC ka frozen data bilkul disturb
@@ -4243,7 +4244,7 @@ const MASTER_SECURE_API_URL = "";        (function () {
                                     <div style="font-size:0.72rem; font-weight:900; color:#0f172a;">${escapeHtml(f.freeze_label || f.freeze_id)}${reportFreeze && f.freeze_id === reportFreeze.freeze_id ? ' <span style="background:#dcfce7; color:#15803d; border-radius:6px; padding:1px 6px; font-size:0.56rem;">ACTIVE IN REPORT</span>' : ""}</div>
                                     <div style="font-size:0.6rem; color:${f.status === "UNFROZEN" ? "#9f1239" : "#166534"}; font-weight:800;">All DC: ${escapeHtml(f.status || "ACTIVE")}</div>
                                 </div>
-                                <button class="btn-unique" style="background:${f.status === "UNFROZEN" ? "#0d9488" : "#b91c1c"}; color:#fff; padding:6px 12px; font-size:0.62rem; border-radius:10px; border:none;" onclick="toggleFreezeStatus('${escapeHtml(f.freeze_id)}', '${f.status === "UNFROZEN" ? "ACTIVE" : "UNFROZEN"}')">${f.status === "UNFROZEN" ? "Reactivate (All DC)" : "Unfreeze (All DC)"}</button>
+                                <button class="btn-unique" style="background:${f.status === "UNFROZEN" ? "#0d9488" : "#b91c1c"}; color:#fff; padding:6px 12px; font-size:0.62rem; border-radius:10px; border:none;" onclick="toggleFreezeStatus('${escapeHtml(f.freeze_id)}', '${f.status === "UNFROZEN" ? "ACTIVE" : "UNFROZEN"}')">${f.status === "UNFROZEN" ? "Reactivate (All Zones)" : "Unfreeze (All Zones)"}</button>
                             </div>
                             ${(() => {
                                 // USER REQUEST (2026-09-12): App band-khol karne (ya Admin
@@ -4258,7 +4259,7 @@ const MASTER_SECURE_API_URL = "";        (function () {
                                     Last Upload - Non Payee 3M: ${Number(c.NP3 || 0)}, 6M: ${Number(c.NP6 || 0)}, Since Connection: ${Number(c.SINCE_CONNECTION || 0)}, Top 20: ${Number(c.TOP20 || 0)}, Top 50: ${Number(c.TOP50 || 0)}
                                 </div>`;
                             })()}
-                            <!-- USER REQUEST (2026-09-27): per-DC Unfreeze/Reactivate dropdown hataya (confusion). Kisi DC ko sudhaarna ho to "DC Freeze me jodein / Dobara Freeze" se "🔄 Dobara" tick karein. -->
+                            <!-- USER REQUEST (2026-09-27): per-DC Unfreeze/Reactivate dropdown hataya (confusion). Kisi DC ko sudhaarna ho to "Zone Freeze me jodein / Dobara Freeze" se "🔄 Dobara" tick karein. -->
                         </div>
                     `;
                 };
@@ -4284,7 +4285,7 @@ const MASTER_SECURE_API_URL = "";        (function () {
                 let parsed = {};
                 try { parsed = JSON.parse(text || "{}"); } catch (_) {}
                 if (!response.ok || parsed.status === "error") throw new Error(parsed.message || "Update fail");
-                showToast("Status updated (all DCs)", true);
+                showToast("Status updated (all Zones)", true);
                 progressFreezeActiveFreeze = null;
                 revenueFreezeSnapshotCache = {};
                 lastRevenueProgressFreezeResult = null;
@@ -4296,7 +4297,7 @@ const MASTER_SECURE_API_URL = "";        (function () {
         }
 
         // Sirf ek specific DC ki freeze status badalta hai - baaki DC (chahe
-        // "All DC" status kuch bhi ho) bilkul disturb nahi hote.
+        // "All Zones" status kuch bhi ho) bilkul disturb nahi hote.
         async function toggleFreezeDcStatus(freezeId, dcName, newStatus) {
             try {
                 const response = await fetchWithTimeout(revenueFreezeTrackingScriptUrl, {
@@ -4315,7 +4316,7 @@ const MASTER_SECURE_API_URL = "";        (function () {
                 lastRevenueProgressFreezeScopeKey = null;
                 await loadFreezeAdminList();
             } catch (error) {
-                showToast("DC status update failed", false);
+                showToast("Zone status update failed", false);
             }
         }
 
@@ -4761,7 +4762,7 @@ const MASTER_SECURE_API_URL = "";        (function () {
             // karte) - baar-baar fail hone par bhi is DC ko sirf ek saaf "ERROR"
             // status dete hain (rows khaali), taaki poora Promise.all (Division/
             // Circle scope) is ek DC ki wajah se fail na ho, aur DC-level par ek
-            // saaf "is DC ka data abhi load nahi ho saka" message dikh sake (generic
+            // saaf "is Zone ka data abhi load nahi ho saka" message dikh sake (generic
             // network error ki jagah).
             for (let attempt = 1; attempt <= attempts; attempt++) {
                 try {
@@ -4951,7 +4952,7 @@ const MASTER_SECURE_API_URL = "";        (function () {
                 if (mx) dates.add(mx.slice(0, 6) + "10"); // master ki aadhar tareekh = sabse nayi LPD ke mahine ki 10
             });
             const list = [...dates].sort();
-            const dateText = !list.length ? "-" : (list.length === 1 ? scFzFmtYmd_(list[0]) : `${scFzFmtYmd_(list[0])} to ${scFzFmtYmd_(list[list.length - 1])} (varies by DC)`);
+            const dateText = !list.length ? "-" : (list.length === 1 ? scFzFmtYmd_(list[0]) : `${scFzFmtYmd_(list[0])} to ${scFzFmtYmd_(list[list.length - 1])} (varies by Zone)`);
             const val = { dateText, empty };
             scFzInfoMemo_ = { key, val };
             return val;
@@ -5521,7 +5522,7 @@ const MASTER_SECURE_API_URL = "";        (function () {
             const isStillValid = () => myToken === revenueFreezeSyncToken;
             const body = document.getElementById("summary-content");
             // USER REQUEST (2026-09-12): Freeze report me bhi Mobile/Revenue jaisa hi
-            // "SYNCING ALL DC DATA... x%" progress-bar animation dikhna chahiye (pehle
+            // "SYNCING ALL ZONES DATA... x%" progress-bar animation dikhna chahiye (pehle
             // yahan sirf plain "Freeze data load ho raha hai..." text tha).
             const scFzKey = (activeViewLevel !== "DC" && body) ? scSnapshotKey_("FREEZE-" + progressFreezeCategory) : ""; // SPEED PHASE 1
             const scFzHost = scFzKey ? await scShowSnapshot_(body, scFzKey) : null;
@@ -5856,7 +5857,7 @@ const MASTER_SECURE_API_URL = "";        (function () {
         }
 
         function renderFreezeDcWiseSummaryHtml(rowsWithStatus, noDuesRows) {
-            return renderFreezeGroupSummaryTableHtml("DC NAME", buildFreezeDcWiseSummaryRows(rowsWithStatus, noDuesRows), "DC WISE SUMMARY (AMOUNT IN LAKH)", "", "", false, Array.isArray(noDuesRows), true, true);
+            return renderFreezeGroupSummaryTableHtml("DC NAME", buildFreezeDcWiseSummaryRows(rowsWithStatus, noDuesRows), "ZONE WISE SUMMARY (AMOUNT IN LAKH)", "", "", false, Array.isArray(noDuesRows), true, true);
         }
 
         // DC-level scope ke liye HQ-wise wahi group summary (buildFreezeDcWiseSummaryRows
@@ -5915,7 +5916,7 @@ const MASTER_SECURE_API_URL = "";        (function () {
             const f = freezeNonPayeeFilterState;
             const parts = [];
             if (activeViewLevel === "CIRCLE") parts.push(`Division: ${f.division || "All"}`);
-            if (activeViewLevel !== "DC") parts.push(`DC: ${f.dc || "All"}`);
+            if (activeViewLevel !== "DC") parts.push(`ZONE: ${f.dc || "All"}`);
             parts.push(`HQ: ${f.hq || "All"}`);
             parts.push(`Village: ${f.village || "All"}`);
             parts.push(`Category: ${f.category || "All"}`);
@@ -6008,7 +6009,7 @@ const MASTER_SECURE_API_URL = "";        (function () {
                 return [r.name, ndCol_ ? r.totalCount + (r.noDuesCount || 0) : r.totalCount, ...(ndCol_ ? [r.noDuesCount || 0] : []), r.paidCount, formatRevenueLakhValue(r.paidAmount), r.partCount || 0, formatRevenueLakhValue(r.partAmount || 0), r.pendingCount, formatRevenueLakhValue(r.pendingAmount), `${paidPercent}%`, `${pendingPercent}%`];
             });
             const hqRowTypes = summaryRows.map((r) => r.type || "");
-            const scope = `DC - ${getFreezeSingleDcName_() || activeDC}`;
+            const scope = `ZONE - ${getFreezeSingleDcName_() || activeDC}`;
             const reportTitle = `Freeze-Revenue Report - ${getRevenueFreezeCategoryLabel(progressFreezeCategory)} - ${scope} - Summary`;
             const freezeLine = scFzDownloadLine_(data.active);
             const filtersLine = buildFreezeActiveFiltersLabel_();
@@ -6158,7 +6159,7 @@ const MASTER_SECURE_API_URL = "";        (function () {
             scFzOpenPendingDo_();
         }
         function scFzOpenPendingDo_() {
-            if (activeViewLevel === "DC" && !activeDC) return showToast("Please select a DC first", false);
+            if (activeViewLevel === "DC" && !activeDC) return showToast("Please select a Zone first", false);
             scPendFromRpt_ = { level: activeViewLevel, div: activeDiv, dc: activeDC, module: summaryModule || "FREEZE", pickDiv: "" };
             revenueMessageSelectionMode = false;
             if (scPendFromRpt_.level !== "DC") activeDC = "";
@@ -6183,7 +6184,7 @@ const MASTER_SECURE_API_URL = "";        (function () {
                 html += `<select onchange="scPendRptPickDivision_(this.value)" style="${st}"><option value="">Select Division</option>${Object.keys(divisionConfigs).map((dv) => `<option value="${escapeHtml(dv)}" ${sv.pickDiv === dv ? "selected" : ""}>${escapeHtml(dv)}</option>`).join("")}</select>`;
             }
             const dcs = div ? scRevVisDivDcs_(div) : [];
-            html += `<select onchange="scPendRptPickDc_(this.value)" style="${st}"><option value="">Select DC</option>${dcs.map((d) => `<option value="${escapeHtml(d)}" ${activeDC && normalizeDcName(activeDC) === normalizeDcName(d) ? "selected" : ""}>${escapeHtml(normalizeDcName(d))}</option>`).join("")}</select>`;
+            html += `<select onchange="scPendRptPickDc_(this.value)" style="${st}"><option value="">Select Zone</option>${dcs.map((d) => `<option value="${escapeHtml(d)}" ${activeDC && normalizeDcName(activeDC) === normalizeDcName(d) ? "selected" : ""}>${escapeHtml(normalizeDcName(d))}</option>`).join("")}</select>`;
             box.innerHTML = html;
         }
         function scPendRptPickDivision_(v) {
@@ -6272,7 +6273,7 @@ const MASTER_SECURE_API_URL = "";        (function () {
             // saaf message dikhati hai, aur Division/Circle report se yeh DC
             // apne aap merge se bahar rehti hai (fetchRevenueFreezeSnapshotRowsForScope).
             if (activeViewLevel === "DC" && (lastRevenueProgressFreezeResult?.dcStatusMap?.[normalizeDcName(activeDC)] === "UNFROZEN")) {
-                return `${categorySelectHtml}<div style="text-align:center; color:#9f1239; font-size:0.72rem; margin-top:10px;">This DC (${escapeHtml(activeDC)}) has been individually UNFROZEN from this Freeze. Please "Reactivate" it from the Admin panel to start again.</div>`;
+                return `${categorySelectHtml}<div style="text-align:center; color:#9f1239; font-size:0.72rem; margin-top:10px;">This Zone (${escapeHtml(activeDC)}) has been individually UNFROZEN from this Freeze. Please "Reactivate" it from the Admin panel to start again.</div>`;
             }
             const showDcColumn = activeViewLevel !== "DC";
             const t = data.totals;
@@ -6301,7 +6302,7 @@ const MASTER_SECURE_API_URL = "";        (function () {
                 const divScoped_ = divDcSetForUi_ ? allScoped.filter((row) => divDcSetForUi_.has(normalizeDcName(row.dc_name))) : allScoped;
                 const dcScoped = divScoped_.filter((row) => !f.dc || normalizeDcName(row.dc_name) === normalizeDcName(f.dc));
                 const villageScoped = dcScoped.filter((row) => !f.hq || normalizeLookupValue(row.hq_name) === normalizeLookupValue(f.hq));
-                const dcOptionsHtml = buildFreezeOptionsHtml(getRevenueUniqueValues(divScoped_, "dc_name"), f.dc, "All DC");
+                const dcOptionsHtml = buildFreezeOptionsHtml(getRevenueUniqueValues(divScoped_, "dc_name"), f.dc, "All Zones");
                 const divisionOptionsHtml_ = buildFreezeOptionsHtml(Object.keys(divisionConfigs), f.division, "All Division");
                 const hqOptionsHtml = buildFreezeOptionsHtml(getRevenueUniqueValues(dcScoped, "hq_name"), f.hq, revenueHqAllLabel(f.dc || activeDC));
                 const villageOptionsHtml = buildFreezeOptionsHtml(getRevenueUniqueValues(villageScoped, "village"), f.village, revenueVillageAllLabel(f.dc || activeDC));
@@ -6509,7 +6510,7 @@ const MASTER_SECURE_API_URL = "";        (function () {
                 } else {
                     data.rowsWithStatus.forEach(pushFreezeRow);
                 }
-                const scope = isFreezeSingleDcView_() ? `DC - ${getFreezeSingleDcName_()}` : (activeViewLevel === "DIVISION" ? activeDiv : "SAGAR CITY DIVISION");
+                const scope = isFreezeSingleDcView_() ? `ZONE - ${getFreezeSingleDcName_()}` : (activeViewLevel === "DIVISION" ? activeDiv : "SAGAR CITY DIVISION");
                 const reportTitle = `Freeze-Revenue Report - ${getRevenueFreezeCategoryLabel(progressFreezeCategory)} - ${scope}`;
                 const freezeLine = scFzDownloadLine_(data.active, isFreezeSingleDcView_() ? scFreezeLastFrozenText_(data.active, getFreezeSingleDcName_()) : "");
                 const filtersLine = buildFreezeActiveFiltersLabel_();
@@ -7020,7 +7021,7 @@ const MASTER_SECURE_API_URL = "";        (function () {
         }
 
         function getRevenueCategoryScopeLabel() {
-            if (activeViewLevel === "DC") return `DC: ${activeDC}`;
+            if (activeViewLevel === "DC") return `ZONE: ${activeDC}`;
             if (activeViewLevel === "DIVISION") return `Division: ${activeDiv}`;
             return "Circle: SAGAR CITY DIVISION";
         }
@@ -7038,7 +7039,7 @@ const MASTER_SECURE_API_URL = "";        (function () {
         // CHARGING STATION (label se); (4) har Division (Circle me) / poori report (DC/Division me)
         // EK page me - font rows ke hisaab se khud chhota/bada (scratch PDF par naap kar).
         function exportRevenueCategorySummary(fmt, rows, label, reportType, diagnostic = null, staleWarning = null, titleOverride = "") {
-            const levelT = activeViewLevel === "DC" ? `DC - ${activeDC}` : (activeViewLevel === "DIVISION" ? activeDiv : "SAGAR CITY DIVISION");
+            const levelT = activeViewLevel === "DC" ? `ZONE - ${activeDC}` : (activeViewLevel === "DIVISION" ? activeDiv : "SAGAR CITY DIVISION");
             const firstCols = activeViewLevel === "CIRCLE" ? ["DIVISION", "DC NAME"] : [activeViewLevel === "DC" ? revenueHqLabelUpper() : "DC NAME"];
             const groupACategories = revenueCategoryList.slice(0, 3);
             const lv6Grand_ = getRevenueCategoryGrandTotals(rows).categories?.LV6 || {};
@@ -7252,7 +7253,7 @@ const MASTER_SECURE_API_URL = "";        (function () {
                     const target = Number(row.paidAmountTotal || 0) + Number(row.unpaidAmountTotal || 0) + Number(row.noDuesAmountTotal || 0);
                     return [row.name, formatRevenueLakhValue(target), formatRevenueLakhValue(row.paidAmountTotal), `${getRevenueAchievementPct(row.paidAmountTotal, target)}%`];
                 });
-                const scope = activeViewLevel === "DC" ? `DC - ${activeDC}` : (activeViewLevel === "DIVISION" ? activeDiv : "SAGAR CITY DIVISION");
+                const scope = activeViewLevel === "DC" ? `ZONE - ${activeDC}` : (activeViewLevel === "DIVISION" ? activeDiv : "SAGAR CITY DIVISION");
                 const reportTitle = `Target vs Achievement Summary - ${scope}`;
                 const rawVal = document.getElementById("report-date")?.value || "";
                 const parsed = parseSummarySelection(rawVal, summaryMode);
@@ -7473,7 +7474,7 @@ const MASTER_SECURE_API_URL = "";        (function () {
             const plainRows = getRevenuePaidCountPlainRows(tree);
             const isDc = activeViewLevel === "DC";
             const topLabel = isDc ? revenueHqLabelUpper() : "DC NAME";
-            const topAllLabel = isDc ? revenueHqAllLabel().toUpperCase() : "ALL DC";
+            const topAllLabel = isDc ? revenueHqAllLabel().toUpperCase() : "ALL ZONES";
             const selectedNode = progressPaidCountFilter ? findRevenuePaidCountNode(plainRows, progressPaidCountFilter) : null;
             const optionsHtml = [`<option value="">${escapeHtml(topAllLabel)}</option>`]
                 .concat(plainRows.map((row) => `<option value="${escapeHtml(row.name)}" ${selectedNode && normalizeLookupValue(selectedNode.name) === normalizeLookupValue(row.name) ? "selected" : ""}>${escapeHtml(row.name)}</option>`))
@@ -7521,7 +7522,7 @@ const MASTER_SECURE_API_URL = "";        (function () {
         // Download scope follows the on-screen dropdown exactly (USER REQUEST 2026-09-09):
         // - Kisi specific HQ/DC select hai to sirf usi ke andar wali rows (Village/HQ) download
         //   hongi.
-        // - "ALL HQ"/"ALL DC" (dropdown khaali) par DC level = pura HQ-wise + village-wise
+        // - "ALL HQ"/"ALL ZONES" (dropdown khaali) par DC level = pura HQ-wise + village-wise
         //   combined data; Division/Circle level = DC-wise + har DC ke andar HQ-wise (village
         //   tak nahi) - jaisa user ne confirm kiya.
         function downloadProgressRevenuePaidCountSummary(fmt) {
@@ -7569,10 +7570,10 @@ const MASTER_SECURE_API_URL = "";        (function () {
                     });
                     const g = grandRow(topSorted);
                     bodyRows.push(["TOTAL", g.grandTotal, g.grandPaid, `${g.pct}%`]);
-                    reportTitle = isDc ? "Paid Count Summary (All HQ Wise)" : "Paid Count Summary (All DC Wise)";
+                    reportTitle = isDc ? "Paid Count Summary (All HQ Wise)" : "Paid Count Summary (All Zone Wise)";
                 }
 
-                const scope = activeViewLevel === "DC" ? `DC - ${activeDC}` : (activeViewLevel === "DIVISION" ? activeDiv : "SAGAR CITY DIVISION");
+                const scope = activeViewLevel === "DC" ? `ZONE - ${activeDC}` : (activeViewLevel === "DIVISION" ? activeDiv : "SAGAR CITY DIVISION");
                 reportTitle = `${reportTitle} - ${scope}`;
                 const rawVal = document.getElementById("report-date")?.value || "";
                 const parsed = parseSummarySelection(rawVal, summaryMode);
@@ -7704,7 +7705,7 @@ const MASTER_SECURE_API_URL = "";        (function () {
             if (body) body.innerHTML = renderProgressRevenueBodyInner();
         }
 
-        // UPDATE 125 (2026-10-29, USER REQUEST): Live Revenue progress report (Circle/Division/DC) me "TD by Staff" ke neeche
+        // UPDATE 125 (2026-10-29, USER REQUEST): Live Revenue progress report (Circle/Division/DC) me "Action Taken by Staff" ke neeche
         // 3-dots "Paid by Staff Date/Month" jaisa dropdown - All TD / Paid after TD / Unpaid (still pending).
         // Rule wahi (scTdIsPaid_): NGB cash list ya (pichhle mahine ke TD me) master ki Last Payment Date.
         function setProgressStaffTdStatus(value) {
@@ -7716,7 +7717,7 @@ const MASTER_SECURE_API_URL = "";        (function () {
             scProgressStaffRecompute_();
         }
         function scProgressStaffHqLabel_() {
-            return progressStaffHq ? `${activeViewLevel === "DC" ? revenueHqLabel() : "DC"}: ${progressStaffHq}` : (activeViewLevel === "DC" ? `${revenueHqLabel()} Filter: ${revenueHqAllLabel()}` : (activeViewLevel === "DIVISION" ? "DC Filter: All DC" : "Division/DC Filter: All"));
+            return progressStaffHq ? `${activeViewLevel === "DC" ? revenueHqLabel() : "DC"}: ${progressStaffHq}` : (activeViewLevel === "DC" ? `${revenueHqLabel()} Filter: ${revenueHqAllLabel()}` : (activeViewLevel === "DIVISION" ? "Zone Filter: All Zones" : "Division/Zone Filter: All"));
         }
         function setProgressStaffView(value) {
             progressStaffView = value === "LIST" ? "LIST" : "";
@@ -7741,7 +7742,7 @@ const MASTER_SECURE_API_URL = "";        (function () {
             const th = "border:1px solid #93c5fd; padding:4px; background:#dbeafe; color:#1e3a8a;";
             const td = "border:1px solid #bfdbfe; padding:4px; word-break:break-word;";
             const show = rows.slice(0, 25);
-            const body = show.map((r) => `<tr><td style="${td}">${escapeHtml(r.ivrsNo || "-")}</td><td style="${td} text-align:left;">${escapeHtml(r.consumerName || "-")}</td><td style="${td}">${escapeHtml(activeViewLevel === "DC" ? (r.hqName || "-") : (r.dcName || "-"))}</td><td style="${td}">${r.reportType === "TD" ? "TD" : "PAID"}</td><td style="${td}">${escapeHtml(formatRevenueAmount(amtOf(r)))}</td><td style="${td}">${escapeHtml(r.reportType === "TD" ? (r.tdDate || "-") : (r.paidDate || "-"))}</td></tr>`).join("");
+            const body = show.map((r) => `<tr><td style="${td}">${escapeHtml(r.ivrsNo || "-")}</td><td style="${td} text-align:left;">${escapeHtml(r.consumerName || "-")}</td><td style="${td}">${escapeHtml(activeViewLevel === "DC" ? (r.hqName || "-") : (r.dcName || "-"))}</td><td style="${td}">${r.reportType === "TD" ? "ACTION" : "PAID"}</td><td style="${td}">${escapeHtml(formatRevenueAmount(amtOf(r)))}</td><td style="${td}">${escapeHtml(r.reportType === "TD" ? (r.tdDate || "-") : (r.paidDate || "-"))}</td></tr>`).join("");
             const table = rows.length ? `<div style="overflow-x:auto;"><table style="width:100%; border-collapse:collapse; font-size:0.56rem; font-weight:850; color:#0f172a; text-align:center;"><thead><tr><th style="${th}">IVRS</th><th style="${th}">NAME</th><th style="${th}">${activeViewLevel === "DC" ? escapeHtml(revenueHqLabelUpper()) : "DC"}</th><th style="${th}">TYPE</th><th style="${th}">AMOUNT</th><th style="${th}">DATE</th></tr></thead><tbody>${body}</tbody></table></div>${rows.length > show.length ? `<div style="font-size:0.62rem; font-weight:900; color:#475569; text-align:center; margin-top:6px;">Showing first ${show.length} of ${rows.length}. Download for the full list.</div>` : ""}` : scEmptyState_("No consumer found for this selection.");
             return `<div class="summary-wrapper" style="padding:8px;">
                 <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; text-align:center; margin-bottom:8px;">
@@ -7765,8 +7766,8 @@ const MASTER_SECURE_API_URL = "";        (function () {
             downloadRevenueRowsReport(fmt === "PDF" ? "PDF" : "EXCEL", rows, `${baseTitle} - ${typeLabel}`, `revenue-list-${isMonth ? "month" : "date"}-${String(bd.filterValue || "").replace(/[\\/:*?"<>|]+/g, "_")}${fileSuffix}.csv`, getRevenueReportMeta(`${baseTitle} - ${typeLabel}`, periodLabel, `Type: ${typeLabel}${progressStaffHq ? " | " + scProgressStaffHqLabel_() : ""}`));
         }
         function scProgressStaffTdLabel_() {
-            if (progressStaffTypeFilter !== "TD") return progressStaffTypeFilter === "PAID" ? "Paid by Staff" : "Paid + TD Both";
-            return progressStaffTdStatus === "PAID" ? "TD by Staff - Paid after TD" : (progressStaffTdStatus === "UNPAID" ? "TD by Staff - Unpaid (pending)" : "TD by Staff");
+            if (progressStaffTypeFilter !== "TD") return progressStaffTypeFilter === "PAID" ? "Paid by Staff" : "Paid + Action Taken Both";
+            return progressStaffTdStatus === "PAID" ? "Action Taken by Staff - Paid after Action" : (progressStaffTdStatus === "UNPAID" ? "Action Taken by Staff - Unpaid (pending)" : "Action Taken by Staff");
         }
         function scProgressStaffEntries_(mode, filterValue) {
             let entries = getRevenueCombinedFilteredEntries(mode, filterValue);
@@ -7813,9 +7814,9 @@ const MASTER_SECURE_API_URL = "";        (function () {
             const gridCols = showPaid && showTd ? "1.15fr 0.75fr 0.95fr 0.75fr 0.95fr" : "1.4fr 0.9fr 1.1fr";
             const headerCells = [`<div>${colLabel}</div>`];
             if (showPaid) headerCells.push(`<div>PAID</div>`, `<div>PAID AMT (LAKH)</div>`);
-            if (showTd) headerCells.push(`<div>LINE TD</div>`, `<div>TD AMT (LAKH)</div>`);
+            if (showTd) headerCells.push(`<div>ACTION TAKEN</div>`, `<div>ACTION AMT (LAKH)</div>`);
             const hqField = activeViewLevel === "DC" ? "hqName" : "dcName";
-            const hqAllText = activeViewLevel === "DC" ? `All ${revenueHqLabel()}` : "All DC";
+            const hqAllText = activeViewLevel === "DC" ? `All ${revenueHqLabel()}` : "All Zones";
             let hqOptions = [];
             try {
                 const bdSel = lastRevenueProgressBoxData;
@@ -7828,14 +7829,14 @@ const MASTER_SECURE_API_URL = "";        (function () {
             let html = `
                 ${hqSelectHtml}
                 <select onchange="setProgressStaffTypeFilter(this.value)" style="width:100%; max-width:360px; height:38px; margin:0 auto 8px; display:block; border:1.5px solid #0f766e; border-radius:12px; padding:0 12px; font-size:0.74rem; font-weight:900; color:#0f766e; background:#ffffff;">
-                    <option value="" ${progressStaffTypeFilter === "" ? "selected" : ""}>Paid + TD Both</option>
+                    <option value="" ${progressStaffTypeFilter === "" ? "selected" : ""}>Paid + Action Taken Both</option>
                     <option value="PAID" ${progressStaffTypeFilter === "PAID" ? "selected" : ""}>Paid by Staff</option>
-                    <option value="TD" ${progressStaffTypeFilter === "TD" ? "selected" : ""}>TD by Staff</option>
+                    <option value="TD" ${progressStaffTypeFilter === "TD" ? "selected" : ""}>Action Taken by Staff</option>
                 </select>
                 ${progressStaffTypeFilter === "TD" ? `<select onchange="setProgressStaffTdStatus(this.value)" style="width:100%; max-width:360px; height:38px; margin:0 auto 8px; display:block; border:1.5px solid #0f766e; border-radius:12px; padding:0 12px; font-size:0.74rem; font-weight:900; color:#0f766e; background:#ffffff;">
-                    <option value="" ${progressStaffTdStatus === "" ? "selected" : ""}>All TD (Paid + Unpaid)</option>
-                    <option value="PAID" ${progressStaffTdStatus === "PAID" ? "selected" : ""}>TD - Paid after TD</option>
-                    <option value="UNPAID" ${progressStaffTdStatus === "UNPAID" ? "selected" : ""}>TD - Unpaid (still pending)</option>
+                    <option value="" ${progressStaffTdStatus === "" ? "selected" : ""}>All Action Taken (Paid + Unpaid)</option>
+                    <option value="PAID" ${progressStaffTdStatus === "PAID" ? "selected" : ""}>Action Taken - Paid after Action</option>
+                    <option value="UNPAID" ${progressStaffTdStatus === "UNPAID" ? "selected" : ""}>Action Taken - Unpaid (still pending)</option>
                 </select>` : ""}
                 <div class="summary-wrapper"><div class="summary-table-header" style="grid-template-columns: ${gridCols};">${headerCells.join("")}</div>`;
 
@@ -7853,7 +7854,7 @@ const MASTER_SECURE_API_URL = "";        (function () {
 
             const footerCards = [];
             if (showPaid) footerCards.push(`<div class="rounded-xl bg-emerald-50 border border-emerald-200 p-2">Paid: ${totals.paidCount}<br>${formatProgressReportDisplayAmount(totals.paidAmount)}</div>`);
-            if (showTd) footerCards.push(`<div class="rounded-xl bg-rose-50 border border-rose-200 p-2">Line TD: ${totals.tdCount}<br>${formatProgressReportDisplayAmount(totals.tdAmount)}</div>`);
+            if (showTd) footerCards.push(`<div class="rounded-xl bg-rose-50 border border-rose-200 p-2">Action Taken: ${totals.tdCount}<br>${formatProgressReportDisplayAmount(totals.tdAmount)}</div>`);
             const footerGridCols = showPaid && showTd ? "grid-cols-2" : "grid-cols-1";
 
             html += `</div><div class="summary-footer"><div class="font-black text-slate-800 text-center">GRAND TOTAL (${label})</div><div class="mt-2 grid ${footerGridCols} gap-2 text-center text-[11px] font-black">${footerCards.join("")}</div>
@@ -8091,7 +8092,7 @@ const MASTER_SECURE_API_URL = "";        (function () {
         }
 
         function getArrears1LScopeLabel_() {
-            if (activeViewLevel === "DC") return `DC - ${activeDC}`;
+            if (activeViewLevel === "DC") return `ZONE - ${activeDC}`;
             if (activeViewLevel === "DIVISION") return activeDiv;
             return "SAGAR CITY DIVISION";
         }
@@ -8118,7 +8119,7 @@ const MASTER_SECURE_API_URL = "";        (function () {
                     const name = normalizeDcName(dc);
                     return `<option value="${escapeHtml(name)}" ${normalizeDcName(f.dc) === name && f.dc ? "selected" : ""}>${escapeHtml(name)}</option>`;
                 }).join("");
-                html += `<select onchange="${setter}('dc', this.value)" style="${selectStyle}"><option value="">All DC</option>${dcOptions}</select>`;
+                html += `<select onchange="${setter}('dc', this.value)" style="${selectStyle}"><option value="">All Zones</option>${dcOptions}</select>`;
             }
             if (isFreeze) { // 2026-10-25: HQ + Category sabhi freeze arrears reports me (Slab dropdown sirf Slab report me)
                 if (activeViewLevel === "DC") {
@@ -8395,7 +8396,7 @@ const MASTER_SECURE_API_URL = "";        (function () {
                     const detail = invariantMismatches.slice(0, 5).map((m) => `${m.name} (${m.diff > 0 ? "+" : ""}${m.diff})`).join(", ");
                     throw new Error(`Does not match Paid+Unpaid Unique Master Consumers - ${detail}${invariantMismatches.length > 5 ? " etc." : ""}`);
                 }
-                const levelT = activeViewLevel === "DC" ? `DC - ${activeDC}` : (activeViewLevel === "DIVISION" ? activeDiv : "SAGAR CITY DIVISION");
+                const levelT = activeViewLevel === "DC" ? `ZONE - ${activeDC}` : (activeViewLevel === "DIVISION" ? activeDiv : "SAGAR CITY DIVISION");
                 const titleOverride = `Freeze-Revenue Report - Arrears Category Wise - ${levelT} - ${scFzCatWiseMonthLabel_(r.filterValue)}${progressCategoryGovtFilter === "GOVT" ? " - GOVT" : (progressCategoryGovtFilter === "NONGOVT" ? " - NON GOVT" : "")}`;
                 exportRevenueCategorySummary(fmt, rows, scFzDownloadLine_(null), r.mode, null, null, titleOverride);
                 setTimeout(() => setProgressCategoryDownloadState(false, `${downloadTypeLabel} downloaded`), 500);
@@ -8633,7 +8634,7 @@ const MASTER_SECURE_API_URL = "";        (function () {
                         filterParts.push(`Slab: ${sl_ ? sl_.l : "All"}`);
                     }
                 }
-                if (activeViewLevel !== "DC") filterParts.push(`DC: ${f.dc || "All"}`);
+                if (activeViewLevel !== "DC") filterParts.push(`ZONE: ${f.dc || "All"}`);
                 filterParts.push(`Govt: ${f.govt === "GOVT" ? "Govt" : (f.govt === "NONGOVT" ? "Non Govt" : "All")}`);
                 filterParts.push(`Payment: ${isFreeze ? (f.payment ? f.payment.replace("_", " ") : "All") : (f.payment === "PAID" ? "Paid" : (f.payment === "ALL" ? "All" : "Fresh Pending (Unpaid)"))}`);
                 const filtersLine = `Filters - ${filterParts.join(" | ")}`;
@@ -8899,12 +8900,12 @@ const MASTER_SECURE_API_URL = "";        (function () {
         // header ke niche wali pill me pehle hardcoded "PROGRESS REPORT" likha
         // rehta tha (jabki upar header me bhi "PROGRESS REPORT" likha hota hai -
         // do baar same text, aur DC/Division/Circle me se kaunsi hai pata hi
-        // nahi chalta tha). Ab seedha "DC PROGRESS REPORT" / "DIVISION PROGRESS
+        // nahi chalta tha). Ab seedha "ZONE PROGRESS REPORT" / "DIVISION PROGRESS
         // REPORT" / "CIRCLE PROGRESS REPORT" dikhta hai (saath me DC/Division ka
         // naam bhi, DC/Division scope pehchanne ke liye) - jaise
-        // "DC PROGRESS REPORT - CHHAPARA-1".
+        // "ZONE PROGRESS REPORT - CHHAPARA-1".
         function getProgressReportScopeLabel() {
-            if (activeViewLevel === "DC") return `DC PROGRESS REPORT - ${activeDC}`;
+            if (activeViewLevel === "DC") return `ZONE PROGRESS REPORT - ${activeDC}`;
             if (activeViewLevel === "DIVISION") return `DIVISION PROGRESS REPORT - ${activeDiv || ""}`.trim().replace(/-\s*$/, "");
             return "DIVISION PROGRESS REPORT - SAGAR CITY";
         }
@@ -9078,7 +9079,7 @@ const MASTER_SECURE_API_URL = "";        (function () {
                 grandTU = uiListSummary.reduce((sum, row) => sum + Number(row.tu || 0), 0);
                 if (isStaleSummaryRefresh()) return;
 
-                let lokHtml = `<div class="summary-wrapper"><div class="summary-table-header" style="grid-template-columns: 1.2fr 0.9fr 1fr;"><div>DC NAME</div><div>TOTAL NOTICE</div><div>DISTRIBUTED NOTICE</div></div>`;
+                let lokHtml = `<div class="summary-wrapper"><div class="summary-table-header" style="grid-template-columns: 1.2fr 0.9fr 1fr;"><div>ZONE NAME</div><div>TOTAL NOTICE</div><div>DISTRIBUTED NOTICE</div></div>`;
                 uiListSummary.forEach((r) => {
                     lokHtml += `<div class="summary-table-row" style="grid-template-columns: 1.2fr 0.9fr 1fr;"><div>${r.name}</div><div>${r.tc}</div><div class="text-teal-600 font-black">${r.tu}</div></div>`;
                 });
@@ -9846,7 +9847,7 @@ const MASTER_SECURE_API_URL = "";        (function () {
             let downloadCompleted = false;
             setProgressSummaryDownloadState(true, `${downloadTypeLabel} download in progress... please wait`);
             try {
-            const levelT = activeViewLevel === "DC" ? `DC - ${activeDC}` : (activeViewLevel === "DIVISION" ? activeDiv : "SAGAR CITY DIVISION");
+            const levelT = activeViewLevel === "DC" ? `ZONE - ${activeDC}` : (activeViewLevel === "DIVISION" ? activeDiv : "SAGAR CITY DIVISION");
             const rawVal = document.getElementById("report-date").value;
             const dateLabel = summaryMode === "DAILY" ? "DATE - " + getFormattedDate(rawVal, "DAILY") : "MONTH - " + getFormattedDate(rawVal, "MONTHLY");
             const reportType = summaryMode === "DAILY" ? "DAILY" : "MONTHLY";
@@ -9857,7 +9858,7 @@ const MASTER_SECURE_API_URL = "";        (function () {
             if (summaryModule === "REVENUE") {
                 const revenueColLabel = getRevenueProgressColumnLabel();
                 const revenueTotals = getRevenueProgressTotals(uiListSummary);
-                const revenueScopeLabel = activeViewLevel === "DC" ? `DC: ${activeDC}` : (activeViewLevel === "DIVISION" ? `Division: ${activeDiv}` : "Circle: SAGAR CITY DIVISION");
+                const revenueScopeLabel = activeViewLevel === "DC" ? `ZONE: ${activeDC}` : (activeViewLevel === "DIVISION" ? `Division: ${activeDiv}` : "Circle: SAGAR CITY DIVISION");
                 const revenueFilterLabel = scProgressStaffHqLabel_();
                 const showPaid = progressStaffTypeFilter !== "TD";
                 const showTd = progressStaffTypeFilter !== "PAID";
@@ -9870,7 +9871,7 @@ const MASTER_SECURE_API_URL = "";        (function () {
                 };
                 const revenueHeaders = [revenueColLabel];
                 if (showPaid) revenueHeaders.push("NO OF CONSUMER PAID", "TOTAL PAID AMOUNT (LAKH)");
-                if (showTd) revenueHeaders.push("NO OF LINE TD", "TD AMOUNT (LAKH)");
+                if (showTd) revenueHeaders.push("NO OF ACTION TAKEN", "ACTION AMOUNT (LAKH)");
                 const revenueRowValues = (row) => {
                     const values = [row.name];
                     if (showPaid) values.push(row.paidCount, formatRevenueLakhValue(row.paidAmount));
@@ -10634,7 +10635,7 @@ const MASTER_SECURE_API_URL = "";        (function () {
             } else if (k === "reports") {
                 const cur = document.getElementById("sc-tab-sheet");
                 if (cur && cur.dataset.pop === "reports") { scTabSheetClose_(); scTabHighlight_(); return; }
-                const html = scOpt_("🏢", "Daily Progress- DC", "Search and select any DC", "scTabDcPicker_()", true)
+                const html = scOpt_("🏢", "Daily Progress- Zone", "Search and select any Zone", "scTabDcPicker_()", true)
                     + scOpt_("🗺️", "Daily Progress- Division", "Complete Sagar City Division report", "scTabReport_('DIVISION')", true);
                 scTabSheetOpen_("📊 Reports", html, "reports");
             } else if (k === "menu") {
@@ -10661,10 +10662,10 @@ const MASTER_SECURE_API_URL = "";        (function () {
             scTabSheetClose_(true);
             if (!scTabOkToLeave_()) return;
             if (!divisionConfigs[scDcPickerDivision_]) scDcPickerDivision_ = "DIVISION SAGAR CITY";
-            const html = '<div style="font-size:.68rem;font-weight:800;color:#64748b;margin:-4px 0 8px;">Search to open Daily Progress of your DC directly</div>'
+            const html = '<div style="font-size:.68rem;font-weight:800;color:#64748b;margin:-4px 0 8px;">Search to open Daily Progress of your Zone directly</div>'
                 + '<input id="sc-dc-picker-search" type="search" placeholder="Search DC" oninput="scTabRenderDcPicker_(this.value)" style="width:100%;height:42px;border:1.5px solid #cbd5e1;border-radius:12px;padding:0 12px;font-family:inherit;font-size:.78rem;font-weight:800;outline:none;margin-bottom:10px;">'
                 + '<div id="sc-dc-picker-list"></div>';
-            scTabSheetOpen_("📍 Daily Progress- DC", html, "reports");
+            scTabSheetOpen_("📍 Daily Progress- Zone", html, "reports");
             scTabSetDcPickerDivision_(scDcPickerDivision_);
         }
         function scTabSetDcPickerDivision_(division) {
@@ -10680,7 +10681,7 @@ const MASTER_SECURE_API_URL = "";        (function () {
             const dcs = getDivisionDcNames(division).filter((dc) => !q || String(dc).toUpperCase().includes(q));
             const divColor = "#2563eb";
             body.innerHTML = '<section style="border:1px solid #e2e8f0;border-radius:14px;overflow:hidden;background:#fff;">'
-                + '<div style="padding:10px 12px;background:' + "#eff6ff" + ';color:' + divColor + ';font-size:.72rem;font-weight:950;">' + escapeHtml(division) + ' (' + getDivisionDcNames(division).length + ' DC)</div>'
+                + '<div style="padding:10px 12px;background:' + "#eff6ff" + ';color:' + divColor + ';font-size:.72rem;font-weight:950;">' + escapeHtml(division) + ' (' + getDivisionDcNames(division).length + ' ZONES)</div>'
                 + '<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:8px;">'
                 + dcs.map((dc) => {
                     const divArg = JSON.stringify(division).replace(/"/g, "&quot;");
@@ -10688,7 +10689,7 @@ const MASTER_SECURE_API_URL = "";        (function () {
                     return '<button type="button" onclick="scTabOpenDcReport_(' + divArg + ',' + dcArg + ')" style="min-height:42px;border:1px solid #dbe4ea;border-radius:11px;background:#f8fafc;color:#0f172a;padding:8px 7px;text-align:left;font-family:inherit;font-size:.68rem;font-weight:900;display:flex;align-items:center;gap:5px;box-shadow:0 1px 3px rgba(15,23,42,.06);"><span style="font-size:.86rem;color:' + divColor + ';">⚡</span><span style="flex:1;line-height:1.15;">' + escapeHtml(dc) + '</span><span style="font-size:1.05rem;color:#64748b;">›</span></button>';
                 }).join("")
                 + '</div></section>';
-            if (!dcs.length) body.innerHTML = '<div style="text-align:center;color:#64748b;font-size:.74rem;font-weight:800;padding:20px 8px;">No DC found with this name</div>';
+            if (!dcs.length) body.innerHTML = '<div style="text-align:center;color:#64748b;font-size:.74rem;font-weight:800;padding:20px 8px;">No Zone found with this name</div>';
         }
         function scTabOpenDcReport_(division, dc) {
             scTabSheetClose_(true);
@@ -10725,7 +10726,7 @@ const MASTER_SECURE_API_URL = "";        (function () {
             } else {
                 scPendingReportAfterDcSelect = true;
                 switchView("home");
-                showToast("Daily Progress opens as soon as a DC is selected", true);
+                showToast("Daily Progress opens as soon as a Zone is selected", true);
             }
             scTabHighlight_();
         }
@@ -10832,12 +10833,14 @@ const MASTER_SECURE_API_URL = "";        (function () {
         function sagarRenderHomeDcs_() {
             const box = document.getElementById("sagar-home-dcs");
             if (!box) return;
+            const accents = ["#2563eb", "#d97706", "#0d9488", "#7c3aed"];
+            const initials = (n) => { const w = String(n).trim().split(/\s+/); return (w.length > 1 ? w[0][0] + w[1][0] : String(n).slice(0, 2)).toUpperCase(); };
             box.innerHTML = getDivisionDcNames(SAGAR_DIVISION_KEY_).map((dc, i) => {
                 const arg = JSON.stringify(dc).replace(/"/g, "&quot;");
-                return '<div class="list-item home-legacy-division-card sagar-dc-card" onclick="sagarOpenDc_(' + arg + ')" style="margin-bottom:10px;">'
-                    + '<span class="home-card-icon" aria-hidden="true">⚡</span>'
-                    + '<div class="item-title">' + escapeHtml(dc) + '</div><div class="item-subtitle">DC</div>'
-                    + '<span class="home-card-chevron" aria-hidden="true">›</span></div>';
+                return '<div class="sagar-dc-card" onclick="sagarOpenDc_(' + arg + ')" style="--sg-accent:' + accents[i % accents.length] + ';">'
+                    + '<div class="sagar-dc-badge">' + escapeHtml(initials(dc)) + '</div>'
+                    + '<div class="sagar-dc-text"><div class="sagar-dc-name">' + escapeHtml(dc) + '</div><div class="sagar-dc-cap">ZONE</div></div>'
+                    + '<span class="sagar-dc-go" aria-hidden="true">\u203A</span></div>';
             }).join("");
         }
         function sagarOpenDc_(dc) {
@@ -10991,7 +10994,7 @@ const MASTER_SECURE_API_URL = "";        (function () {
         }
         function scBriefDivShort_(div) { return String(div || "").replace(/^DIVISION\s+/i, "").trim(); }
         function scBriefScopeLabel_() {
-            if (activeViewLevel === "DC") return `DC ${activeDC || ""}`.trim();
+            if (activeViewLevel === "DC") return `ZONE ${activeDC || ""}`.trim();
             if (activeViewLevel === "DIVISION") return `${scBriefDivShort_(activeDiv)} DIVISION`;
             return "SAGAR CITY DIVISION";
         }
@@ -11302,7 +11305,7 @@ const MASTER_SECURE_API_URL = "";        (function () {
                     else if (p.master === "FAIL") red.push("Master sheet could not be opened");
                     if (p.master === "OK") {
                         const noActivity = revOk && mobDay && p.revCnt === 0 && p.td === 0 && p.mobile === 0;
-                        if (noActivity) orange.push("No staff entry today (Revenue/TD/Mobile 0)");
+                        if (noActivity) orange.push("No staff entry today (Revenue/Action/Mobile 0)");
                         const avg = divAvg[p.div] && divAvg[p.div].n ? divAvg[p.div].sum / divAvg[p.div].n : 0;
                         if (!isDcLevel && revOk && avg > 0 && p.revAmt < avg * 0.5 && !noActivity) orange.push("Today's staff revenue is below 50% of the Division average");
                     }
@@ -11333,7 +11336,7 @@ const MASTER_SECURE_API_URL = "";        (function () {
                         const divOrder = Object.keys(divisionConfigs);
                         subRows = all.slice().sort((a, b) => (divOrder.indexOf(a.div) - divOrder.indexOf(b.div)) || String(a.dc).localeCompare(String(b.dc)))
                             .map((p) => ({ name: p.dc, t: p }));
-                        subTitle = "DC Summary"; subHead = "DC";
+                        subTitle = "Zone Summary"; subHead = "DC";
                     } else if (revOk) {
                         const hqMap = {};
                         const hqOf = (x) => String(x || "").replace(/\s+/g, " ").trim().toUpperCase() || "(NO HQ)";
@@ -11439,7 +11442,7 @@ const MASTER_SECURE_API_URL = "";        (function () {
             const TODAY = `Today (${r.date.slice(0, 5)})`, MONTH = `This Month (${r.monthLabel})`;
             const kpis = `
                 ${box("💰", "Revenue (Paid by Staff)", "Paid entries made by staff through the app", [TODAY, MONTH], [["Consumers", nm(r.revOk, t.revCnt), nm(r.revOk, t.revMCnt)], ["Amount", rs(r.revOk, t.revAmt), rs(r.revOk, t.revMAmt)]], "#15803d")}
-                ${box("✂️", "Line TD (by Staff)", "TD entries made by staff through the app · Amount = arrears of TD consumers", [TODAY, MONTH], [["Consumers", nm(r.revOk, t.td), nm(r.revOk, t.tdM)], ["Arrears Amount", rs(r.revOk, t.tdAmt), rs(r.revOk, t.tdMAmt)]], "#b91c1c")}
+                ${box("✂️", "Action Taken (by Staff)", "Action Taken entries made by staff through the app · Amount = arrears of Action Taken consumers", [TODAY, MONTH], [["Consumers", nm(r.revOk, t.td), nm(r.revOk, t.tdM)], ["Arrears Amount", rs(r.revOk, t.tdAmt), rs(r.revOk, t.tdMAmt)]], "#b91c1c")}
                 ${box("📱", "Mobile Updated (by Staff)", "Mobile numbers corrected by staff", [TODAY, MONTH], [["Consumers", nm(r.mobOk, t.mobile), nm(r.mobMOk, t.mobileM)]], "#0284c7")}
                 ${box("✅", "Paid as per Cash List", `${r.collOk ? "Every payment in the cash list (1st to today)" : "Uploaded cash list"} · ${escapeHtml(r.monthLabel)}${t.lastPay ? " · till " + escapeHtml(t.lastPay) : ""}${scInstNote_(t.instCnt, t.instAmt)}`, [MONTH], [["Count", `${nm(r.paidOk, t.paidCnt)}`], ["Amount", `${rs(r.paidOk, t.paidAmt)}`]], "#db2777",
                     `<div style="margin-top:4px; padding:5px 7px; background:#f0fdf4; border-radius:8px; font-size:0.58rem; font-weight:800; color:#166534;">(Of this, manual entry by staff: ${nm(r.revOk, t.revMCnt)} consumers · ${rs(r.revOk, t.revMAmt)})</div>`)}
@@ -11448,13 +11451,13 @@ const MASTER_SECURE_API_URL = "";        (function () {
 
             const dCells = (x, st) => [scBriefInr_(x.revCnt), scBriefLakh_(x.revAmt), scBriefInr_(x.revMCnt), scBriefLakh_(x.revMAmt), `${x.td} / ${x.tdM}`, x.noMob ? "-" : `${x.mobile} / ${x.mobileM}`, x.noPaid ? "-" : scBriefInr_(x.paidCnt), x.noPaid ? "-" : scBriefLakh_(x.paidAmt)].concat(r.pump ? (x.pumpPaidCnt === undefined ? ["-", "-"] : [`${scBriefInr_(x.pumpPaidCnt)} | ${scBriefLakh_(x.pumpPaidAmt)}`, `${scBriefInr_(x.pumpPendCnt)} | ${scBriefLakh_(x.pumpPendAmt)}`]) : []).map((v, i) => { const groupStyle = i < 4 ? " background:#ecfdf5; color:#166534;" : i === 4 ? " background:#fef2f2; color:#b91c1c;" : i === 5 ? " background:#f0f9ff; color:#0369a1;" : i < 8 ? " background:#fdf2f8; color:#be185d;" : " background:#f5f3ff; color:#6d28d9;"; return `<td style="${td}${groupStyle}${st || ""}">${v}</td>`; }).join("");
             const divTable = r.divRows.length ? secTitle("Division Summary", "#0f766e") + tableWrap(`
-                <tr><td style="${th} text-align:left;" rowspan="2">Division</td><td style="${th}" colspan="2">Staff Revenue Today</td><td style="${th}" colspan="2">Staff Revenue Month</td><td style="${th}" rowspan="2">TD<br>Today / Month</td><td style="${th}" rowspan="2">Mobile<br>Today / Month</td><td style="${th}" colspan="2">Cash List Paid (Month)</td>${r.pump ? `<td style="${th} background:#7c3aed;" colspan="2">Arrears Pump (Month)</td>` : ""}</tr>
+                <tr><td style="${th} text-align:left;" rowspan="2">Division</td><td style="${th}" colspan="2">Staff Revenue Today</td><td style="${th}" colspan="2">Staff Revenue Month</td><td style="${th}" rowspan="2">Action<br>Today / Month</td><td style="${th}" rowspan="2">Mobile<br>Today / Month</td><td style="${th}" colspan="2">Cash List Paid (Month)</td>${r.pump ? `<td style="${th} background:#7c3aed;" colspan="2">Arrears Pump (Month)</td>` : ""}</tr>
                 <tr><td style="${th}">Count</td><td style="${th}">AMT (LAKH)</td><td style="${th}">Count</td><td style="${th}">AMT (LAKH)</td><td style="${th}">Count</td><td style="${th}">AMT (LAKH)</td>${r.pump ? `<td style="${th} background:#7c3aed;">Paid<br>Count | AMT (L)</td><td style="${th} background:#7c3aed;">Pending<br>Count | AMT (L)</td>` : ""}</tr>
                 ${r.divRows.map((d) => `<tr><td style="${td} text-align:left;">${escapeHtml(d.name)}</td>${dCells(d.t)}</tr>`).join("")}
                 <tr style="background:#eff6ff;"><td style="${td} text-align:left; color:#1e3a8a;">TOTAL</td>${dCells(t, " color:#1e3a8a;")}</tr>`) : "";
 
             const subTable = (r.subRows && r.subRows.length) ? secTitle(r.subTitle, "#0369a1") + tableWrap(`
-                <tr><td style="${th} text-align:left;" rowspan="2">${r.subHead}</td><td style="${th}" colspan="2">Staff Revenue Today</td><td style="${th}" colspan="2">Staff Revenue Month</td><td style="${th}" rowspan="2">TD<br>Today / Month</td><td style="${th}" rowspan="2">Mobile<br>Today / Month</td><td style="${th}" colspan="2">Cash List Paid (Month)</td>${r.pump ? `<td style="${th} background:#7c3aed;" colspan="2">Arrears Pump (Month)</td>` : ""}</tr>
+                <tr><td style="${th} text-align:left;" rowspan="2">${r.subHead}</td><td style="${th}" colspan="2">Staff Revenue Today</td><td style="${th}" colspan="2">Staff Revenue Month</td><td style="${th}" rowspan="2">Action<br>Today / Month</td><td style="${th}" rowspan="2">Mobile<br>Today / Month</td><td style="${th}" colspan="2">Cash List Paid (Month)</td>${r.pump ? `<td style="${th} background:#7c3aed;" colspan="2">Arrears Pump (Month)</td>` : ""}</tr>
                 <tr><td style="${th}">Count</td><td style="${th}">AMT (LAKH)</td><td style="${th}">Count</td><td style="${th}">AMT (LAKH)</td><td style="${th}">Count</td><td style="${th}">AMT (LAKH)</td>${r.pump ? `<td style="${th} background:#7c3aed;">Paid<br>Count | AMT (L)</td><td style="${th} background:#7c3aed;">Pending<br>Count | AMT (L)</td>` : ""}</tr>
                 ${r.subRows.map((d) => `<tr><td style="${td} text-align:left;">${escapeHtml(d.name)}</td>${dCells(d.t)}</tr>`).join("")}
                 ${r.level === "DC" ? "" : `<tr style="background:#eff6ff;"><td style="${td} text-align:left; color:#1e3a8a;">TOTAL</td>${dCells(t, " color:#1e3a8a;")}</tr>`}`)
@@ -11467,9 +11470,9 @@ const MASTER_SECURE_API_URL = "";        (function () {
                 ${statusRows.map((s) => `<tr><td style="${td} text-align:left;">${escapeHtml(s.dc)}</td><td style="${td}">${cashPill(s)}</td><td style="${td}">${masterPill(s)}</td></tr>`).join("")}`)
                 : `<div style="background:#f0fdf4; border:1px solid #bbf7d0; border-radius:14px; padding:11px 12px; font-size:0.68rem; font-weight:900; color:#166534;">✅ ${r.level === "DC" ? "Master data is OK and today's cash list is uploaded" : "Master data of all DCs is OK and today's cash list is uploaded"}</div>`);
 
-            const lagTitle = r.level === "DC" ? `${r.scope} - Status` : `Lagging DCs${r.laggingTotal > r.lagging.length ? ` (top ${r.lagging.length} of ${r.laggingTotal})` : r.lagging.length ? ` (${r.lagging.length})` : ""}`;
+            const lagTitle = r.level === "DC" ? `${r.scope} - Status` : `Lagging Zones${r.laggingTotal > r.lagging.length ? ` (top ${r.lagging.length} of ${r.laggingTotal})` : r.lagging.length ? ` (${r.lagging.length})` : ""}`;
             const lagSec = secTitle(lagTitle, "#b91c1c") + (r.lagging.length ? tableWrap(`
-                <tr><td style="${th} text-align:left;">DC</td><td style="${th}">Rev Today (₹ L)</td><td style="${th}">TD</td><td style="${th}">Mob</td><td style="${th}">Status</td></tr>
+                <tr><td style="${th} text-align:left;">Zone</td><td style="${th}">Rev Today (₹ L)</td><td style="${th}">Action</td><td style="${th}">Mob</td><td style="${th}">Status</td></tr>
                 ${r.lagging.map((p) => {
                     const isRed = p.red.length > 0;
                     const reasons = [...p.red, ...p.orange].map((x) => `• ${escapeHtml(x)}`).join("<br>");
@@ -11482,9 +11485,9 @@ const MASTER_SECURE_API_URL = "";        (function () {
             const topCard = (title, list, valFn, unit) => list.length ? `<div style="flex:1 1 100%; min-width:0;"><div style="font-size:0.6rem; font-weight:900; color:#166534; margin:6px 2px 3px;">${title}</div>${tableWrap(`
                 <tr><td style="${th} text-align:left; width:22px;">#</td><td style="${th} text-align:left;">DC</td><td style="${th}">${unit}</td></tr>
                 ${list.map((p, i) => `<tr><td style="${td} text-align:left;">${i + 1}</td><td style="${td} text-align:left;">${escapeHtml(p.dc)}</td><td style="${td}">${valFn(p)}</td></tr>`).join("")}`)}</div>` : "";
-            const topSec = (r.top && (r.top.rev.length || r.top.td.length || r.top.mob.length)) ? secTitle("Top 5 DCs (Today)", "#15803d")
+            const topSec = (r.top && (r.top.rev.length || r.top.td.length || r.top.mob.length)) ? secTitle("Top 5 Zones (Today)", "#15803d")
                 + topCard("Staff Revenue", r.top.rev, (p) => `₹ ${scBriefLakh_(p.revAmt)} L (${p.revCnt})`, "Amount (Count)")
-                + topCard("Line TD", r.top.td, (p) => p.td, "TD Count")
+                + topCard("Action Taken", r.top.td, (p) => p.td, "Action Count")
                 + topCard("Mobile Updated", r.top.mob, (p) => p.mobile, "Mobile Count") : "";
 
             cont.innerHTML = `
@@ -11517,7 +11520,7 @@ const MASTER_SECURE_API_URL = "";        (function () {
 
         function scDownloadBasicEnglish_(value) {
             let text = String(value ?? "");
-            const map = [["Cash list never uploaded", "Cash list never uploaded"], ["Cash list last upload ", "Cash list last uploaded "], ["Master data khaali", "Master data is empty"], ["Master sheet could not be opened", "Master sheet could not be opened"], ["No staff entry today (Revenue/TD/Mobile 0)", "No staff entry today (Revenue/TD/Mobile 0)"], ["Today's staff revenue is below 50% of the Division average", "Today's staff revenue is below 50% of the division average"], ["Cash list never uploaded", "Cash list was never uploaded"], ["DC is not in active Freeze", "DC is not in the active Freeze"], ["Upload Cash List from DC/Division", "Upload the Cash List from DC/Division"], ["Upload a new Cash List", "Upload a new Cash List"], ["Add in Freeze Admin > DC Freeze", "Add it in Freeze Admin > DC Freeze"], ["Information - no correction needed", "Information only - no correction needed"]];
+            const map = [["Cash list never uploaded", "Cash list never uploaded"], ["Cash list last upload ", "Cash list last uploaded "], ["Master data khaali", "Master data is empty"], ["Master sheet could not be opened", "Master sheet could not be opened"], ["No staff entry today (Revenue/Action/Mobile 0)", "No staff entry today (Revenue/Action/Mobile 0)"], ["Today's staff revenue is below 50% of the Division average", "Today's staff revenue is below 50% of the division average"], ["Cash list never uploaded", "Cash list was never uploaded"], ["Zone is not in active Freeze", "Zone is not in the active Freeze"], ["Upload Cash List from Zone/Division", "Upload the Cash List from Zone/Division"], ["Upload a new Cash List", "Upload a new Cash List"], ["Add in Freeze Admin > Zone Freeze", "Add it in Freeze Admin > Zone Freeze"], ["Information - no correction needed", "Information only - no correction needed"]];
             map.forEach(([from, to]) => { text = text.split(from).join(to); });
             return scPdfSafe_(text);
         }
@@ -11542,7 +11545,7 @@ const MASTER_SECURE_API_URL = "";        (function () {
                 const TD_ = `TODAY ${r.date.slice(0, 5)}`, MO_ = "THIS MONTH";
                 const boxes = [
                     { label: "REVENUE (PAID BY STAFF)", src: "Staff app paid entries", cols: [TD_, MO_], rows: [["Consumers", NM(r.revOk, t.revCnt), NM(r.revOk, t.revMCnt)], ["Amount", RS(r.revOk, t.revAmt), RS(r.revOk, t.revMAmt)]], c: [21, 128, 61] },
-                    { label: "LINE TD (BY STAFF)", src: "Amount = arrears of TD consumers", cols: [TD_, MO_], rows: [["Consumers", NM(r.revOk, t.td), NM(r.revOk, t.tdM)], ["Arrears", RS(r.revOk, t.tdAmt), RS(r.revOk, t.tdMAmt)]], c: [185, 28, 28] },
+                    { label: "ACTION TAKEN (BY STAFF)", src: "Amount = arrears of Action Taken consumers", cols: [TD_, MO_], rows: [["Consumers", NM(r.revOk, t.td), NM(r.revOk, t.tdM)], ["Arrears", RS(r.revOk, t.tdAmt), RS(r.revOk, t.tdMAmt)]], c: [185, 28, 28] },
                     { label: "MOBILE UPDATED (BY STAFF)", src: "Corrected mobile numbers", cols: [TD_, MO_], rows: [["Consumers", NM(r.mobOk, t.mobile), NM(r.mobMOk, t.mobileM)]], c: [2, 132, 199] },
                     { label: "PAID AS PER CASH LIST", src: `${r.collOk ? "Cash list payments (1st to today)" : "Uploaded cash list"}${t.lastPay ? " till " + t.lastPay : ""}`, cols: [MO_], rows: [["Count", NM(r.paidOk, t.paidCnt)], ["Amount", RS(r.paidOk, t.paidAmt)]], note2: (Number(t.instCnt) > 0 ? `Incl. instant bill: ${Number(t.instCnt).toLocaleString("en-IN")} | Rs ${(Number(t.instAmt) / 100000).toFixed(2)} L` : ""), note: `(Staff entry: ${NM(r.revOk, t.revMCnt)} | ${RS(r.revOk, t.revMAmt)})`, c: [219, 39, 119] },
                     { label: "ARREARS PUMP CONSUMERS", src: "LV5 pump arrears - this month's payments", cols: [MO_], rows: [["Total", NM(!!r.pump, r.pump && r.pump.total)], ["Paid", `${NM(!!r.pump, r.pump && r.pump.monthPaidCnt)} | ${RS(!!r.pump, r.pump && r.pump.paidAmt)}`]], note: `Of which part paid: ${NM(!!r.pump, r.pump && r.pump.partCnt)}`, note2: `Pending: ${NM(!!r.pump, r.pump && r.pump.pendCnt)} | ${RS(!!r.pump, r.pump && r.pump.pendAmt)}`, c: [124, 58, 237] }
@@ -11599,7 +11602,7 @@ const MASTER_SECURE_API_URL = "";        (function () {
                     const pj = (ok, c, a) => (ok ? `${scBriefInr_(c)} | ${scBriefLakh_(a)}` : NA);
                     const row = (n, x) => [n, `${NM(r.revOk, x.revCnt)} | ${RS(r.revOk, x.revAmt)}`, `${NM(r.revOk, x.revMCnt)} | ${RS(r.revOk, x.revMAmt)}`, `${x.td} / ${x.tdM}`, `${x.mobile} / ${x.mobileM}`, `${NM(r.paidOk, x.paidCnt)} | ${RS(r.paidOk, x.paidAmt)}`, `${scBriefInr_(x.omMCnt)} | Rs ${scBriefLakh_(x.omMAmt)}`, `${scBriefInr_(x.omPendCnt)} | Rs ${scBriefLakh_(x.omPendAmt)}`, pj(!!r.pump, x.pumpPaidCnt, x.pumpPaidAmt), pj(!!r.pump, x.pumpPendCnt, x.pumpPendAmt)];
                     doc.autoTable({ ...common, startY: y,
-                        head: [["DIVISION", "STAFF REV. TODAY\nCOUNT | AMT (L)", "STAFF REV. MONTH\nCOUNT | AMT (L)", "LINE TD\nTODAY / MONTH", "MOBILE\nTODAY / MONTH", "CASH LIST PAID (MONTH)\nCOUNT | AMT (L)", "O&M PAID\nMONTH", "O&M\nPENDING", "PUMP ARREARS PAID\nMONTH", "PUMP ARREARS\nPENDING"]],
+                        head: [["DIVISION", "STAFF REV. TODAY\nCOUNT | AMT (L)", "STAFF REV. MONTH\nCOUNT | AMT (L)", "ACTION TAKEN\nTODAY / MONTH", "MOBILE\nTODAY / MONTH", "CASH LIST PAID (MONTH)\nCOUNT | AMT (L)", "O&M PAID\nMONTH", "O&M\nPENDING", "PUMP ARREARS PAID\nMONTH", "PUMP ARREARS\nPENDING"]],
                         body: [...r.divRows.map((d) => row(d.name, d.t)), row("CIRCLE TOTAL", t)], columnStyles: { 0: { halign: "left", fontStyle: "bold" } },
                         styles: { ...common.styles, fontSize: 6.6, cellPadding: 1.2 },
                         didParseCell: (d) => {
@@ -11624,7 +11627,7 @@ const MASTER_SECURE_API_URL = "";        (function () {
                     const pj2 = (c, a) => `${scBriefInr_(c)} | ${scBriefLakh_(a)}`;
                     const srow = (n, x) => [n, `${NM(r.revOk, x.revCnt)} | ${RS(r.revOk, x.revAmt)}`, `${NM(r.revOk, x.revMCnt)} | ${RS(r.revOk, x.revMAmt)}`, `${x.td} / ${x.tdM}`, x.noMob ? "-" : `${x.mobile} / ${x.mobileM}`, x.noPaid ? "-" : `${NM(r.paidOk, x.paidCnt)} | ${RS(r.paidOk, x.paidAmt)}`].concat(showPump_ ? [pj2(x.pumpPaidCnt || 0, x.pumpPaidAmt || 0), pj2(x.pumpPendCnt || 0, x.pumpPendAmt || 0)] : []);
                     doc.autoTable({ ...common, startY: y, styles: { ...common.styles, fontSize: 6.4, cellPadding: 0.8 },
-                        head: [[r.subHead, "STAFF REV. TODAY\nCOUNT | AMT (L)", "STAFF REV. MONTH\nCOUNT | AMT (L)", "LINE TD\nTODAY / MONTH", "MOBILE\nTODAY / MONTH", "CASH LIST PAID (MONTH)\nCOUNT | AMT (L)"].concat(showPump_ ? ["PUMP ARREARS PAID\nMONTH", "PUMP ARREARS\nPENDING"] : [])],
+                        head: [[r.subHead, "STAFF REV. TODAY\nCOUNT | AMT (L)", "STAFF REV. MONTH\nCOUNT | AMT (L)", "ACTION TAKEN\nTODAY / MONTH", "MOBILE\nTODAY / MONTH", "CASH LIST PAID (MONTH)\nCOUNT | AMT (L)"].concat(showPump_ ? ["PUMP ARREARS PAID\nMONTH", "PUMP ARREARS\nPENDING"] : [])],
                         body: [...r.subRows.map((d) => srow(d.name, d.t)), ...(r.level === "DC" ? [] : [srow(r.level === "DIVISION" ? "DIVISION TOTAL" : "CIRCLE TOTAL", t)])],
                         columnStyles: { 0: { halign: "left", fontStyle: "bold" } },
                         didParseCell: (d) => {
@@ -11778,8 +11781,8 @@ const MASTER_SECURE_API_URL = "";        (function () {
                 for (const n of names) { const c = scCompact_(n); if (!c) continue; const i = headerC.indexOf(c); if (i >= 0) return i; }
                 return -1;
             };
-            const iIvrs = col("IVRS NO", "IVRS"), iHq = (() => { let i = col("HQ NAME", "HQ", "HQNAME", "HEADQUARTER", "HEAD QUARTER", "H.Q.", "H.Q", "H Q", "HQ_NAME", "HEADQUATER"); if (i < 0) i = headerC.findIndex((c) => c.includes("HQNAME") || c.includes("HEADQUARTER") || c.includes("HEADQUATER")); return i; })(), iGovt = col("GOVT/NON GOVT", "GOVT"), iDate = col("LAST PAYMENT DATE"),
-                iCat = col("TARRIF CATEGORY", "TARIFF CATEGORY"), iMob = col("MOBILE NO", "MOBILE"), iArr = col("ARREARS"), iNet = col("NET BILL"), iName = col("CONSUMER NAME"), iFath = col("FATHER NAME"), iVill = col("VILLAGE");
+            const iIvrs = col("IVRS NO", "IVRS"), iHq = (() => { let i = col("HQ NAME", "FEEDER NAME", "FEEDER", "HQ", "HQNAME", "HEADQUARTER", "HEAD QUARTER", "H.Q.", "H.Q", "H Q", "HQ_NAME", "HEADQUATER"); if (i < 0) i = headerC.findIndex((c) => c.includes("HQNAME") || c.includes("FEEDER") || c.includes("HEADQUARTER") || c.includes("HEADQUATER")); return i; })(), iGovt = col("GOVT/NON GOVT", "GOVT"), iDate = col("LAST PAYMENT DATE"),
+                iCat = col("TARRIF CATEGORY", "TARIFF CATEGORY"), iMob = col("MOBILE NO", "MOBILE"), iArr = col("ARREARS"), iNet = col("NET BILL"), iName = col("CONSUMER NAME"), iFath = col("FATHER NAME"), iVill = col("VILLAGE", "GROUP");
             const need = [["IVRS NO", iIvrs], ["HQ NAME", iHq], ["LAST PAYMENT DATE", iDate], ["TARRIF CATEGORY", iCat], ["MOBILE NO", iMob], ["NET BILL", iNet], ["GOVT/NON GOVT", iGovt], ["ARREARS", iArr], ["CONSUMER NAME", iName], ["FATHER NAME", iFath], ["VILLAGE", iVill]];
             const missing = need.filter((x) => x[1] < 0).map((x) => x[0]);
             if (missing.length) add("r", `Column not found: ${missing.join(", ")}`, "Write the column name in the first row exactly as required", [], { count: missing.length, hqList: (rows[0] || []).map((h) => "[" + String(h == null ? "" : h).trim() + "]").slice(0, 40) });
@@ -11923,7 +11926,7 @@ const MASTER_SECURE_API_URL = "";        (function () {
             const box = document.getElementById("data-health-body");
             const myToken = (scHealthState_.token = Date.now());
             const valid = () => scHealthState_.token === myToken && document.getElementById("data-health-view")?.classList.contains("active");
-            const progress = box ? renderSyncingProgress(box, valid, "DATA HEALTH check in progress...", "Reading Division Master of 24 DCs") : null;
+            const progress = box ? renderSyncingProgress(box, valid, "DATA HEALTH check in progress...", "Reading Division Master of all Zones") : null;
             try {
                 // 2026-10-21 (USER REQUEST): Data Health now checks the DIVISION MASTER (the sheet the app uses after Division Master upload).
                 // Latest Division Master state is fetched first; a DC not yet uploaded to Division Master still falls back to its old sheet.
@@ -11975,7 +11978,7 @@ const MASTER_SECURE_API_URL = "";        (function () {
                             own.forEach((d) => fDcs.add(d));
                             a.forEach((iv) => { fIv.push(iv); fVal.push(`Series ${pf} belongs to ${own.join("/")}`); });
                         });
-                        if (fIv.length) r.issues.unshift({ level: fIv.length / Math.max(1, r.rows) >= 0.5 ? "r" : "y", title: `IVRS of another DC series found (${[...fDcs].join(", ")})`, fix: "Check whether another DC's data was pasted in this sheet by mistake", count: fIv.length, ivrs: fIv, extra: { vals: fVal } });
+                        if (fIv.length) r.issues.unshift({ level: fIv.length / Math.max(1, r.rows) >= 0.5 ? "r" : "y", title: `IVRS of another Zone series found (${[...fDcs].join(", ")})`, fix: "Check whether another Zone's data was pasted in this sheet by mistake", count: fIv.length, ivrs: fIv, extra: { vals: fVal } });
                         const prev = scPrevRows_[scHealthNorm_(r.dc)];
                         if (prev && prev.n > 0 && r.rows > 0) {
                             const ch = (r.rows - prev.n) / prev.n;
@@ -11983,17 +11986,17 @@ const MASTER_SECURE_API_URL = "";        (function () {
                         }
                     }
                     r.ivrsSet.forEach((iv) => { const a = owner.get(iv); if (a && a.length > 1) { cross.push(iv); a.forEach((d) => { if (d !== r.dc) others.add(d); }); } });
-                    if (cross.length) r.issues.unshift({ level: "r", title: `Same IVRS is also in the sheet of another DC (${[...others].join(", ")})`, fix: "Remove it from the sheet of the DC the consumer does not belong to (double counting)", count: cross.length, ivrs: cross, extra: {} });
+                    if (cross.length) r.issues.unshift({ level: "r", title: `Same IVRS is also in the sheet of another Zone (${[...others].join(", ")})`, fix: "Remove it from the sheet of the Zone the consumer does not belong to (double counting)", count: cross.length, ivrs: cross, extra: {} });
                     const foreignHq = [...r.hqs].filter((h) => dcKeys.has(scHealthKey_(h)) && scHealthKey_(h) !== scHealthKey_(r.dc));
-                    if (foreignHq.length) r.issues.push({ level: "y", title: `HQ contains name of another DC: ${foreignHq.join(", ")}`, fix: "Check DC/HQ of these consumers", count: foreignHq.length, ivrs: [], extra: {} });
+                    if (foreignHq.length) r.issues.push({ level: "y", title: `HQ contains name of another Zone: ${foreignHq.join(", ")}`, fix: "Check Zone/HQ of these consumers", count: foreignHq.length, ivrs: [], extra: {} });
                     const p = extras.paid[scHealthNorm_(r.dc)];
                     r.cashTs = p && p.count > 1 && p.ts ? p.ts : 0;
                     r.cashCount = p ? p.count : 0;
                     if (r.status === "ok") {
-                        if (!r.cashTs) r.issues.push({ level: "y", title: "Cash list never uploaded", fix: "Upload Cash List from DC/Division", count: 1, ivrs: [], extra: {} });
+                        if (!r.cashTs) r.issues.push({ level: "y", title: "Cash list never uploaded", fix: "Upload Cash List from Zone/Division", count: 1, ivrs: [], extra: {} });
                         else if (Date.now() - r.cashTs > 2 * 86400000) r.issues.push({ level: "y", title: `Cash list is ${Math.floor((Date.now() - r.cashTs) / 86400000)} days old`, fix: "Upload a new Cash List", count: 1, ivrs: [], extra: {} });
                         r.inFreeze = extras.freezeDcs ? extras.freezeDcs.has(scHealthNorm_(r.dc)) : null;
-                        if (r.inFreeze === false) r.issues.push({ level: "y", title: "DC is not in active Freeze", fix: "Add in Freeze Admin > DC Freeze", count: 1, ivrs: [], extra: {} });
+                        if (r.inFreeze === false) r.issues.push({ level: "y", title: "Zone is not in active Freeze", fix: "Add in Freeze Admin > Zone Freeze", count: 1, ivrs: [], extra: {} });
                     }
                     const red = r.issues.filter((x) => x.level === "r").length, yel = r.issues.filter((x) => x.level === "y").length;
                     r.red = red; r.yel = yel;
@@ -12044,21 +12047,21 @@ const MASTER_SECURE_API_URL = "";        (function () {
                 if (d.division !== lastDiv) { lastDiv = d.division; html += `<div class="summary-table-row" style="grid-template-columns:1fr; background:#f1f5f9;"><div style="font-weight:950; color:#1e3a8a;">${escapeHtml(lastDiv)} DIVISION</div></div>`; }
                 const open = scHealthState_.openDc === d.dc;
                 html += `<div class="summary-table-row" style="grid-template-columns: 1.3fr 0.8fr 0.9fr 0.8fr 0.6fr 0.5fr; cursor:pointer;${open ? " background:#eff6ff;" : ""}" onclick="scHealthToggleDc_('${escapeHtml(d.dc)}')">
-                    <div style="text-align:left;">${open ? "▾" : "▸"} ${escapeHtml(d.dc)}${d.source === "NOT UPLOADED" ? ` <span style="font-size:0.5rem; font-weight:900; color:#b45309;" title="Not uploaded to Division Master yet">(not uploaded)</span>` : ""}${d.issues && d.issues.length ? ` <span role="button" title="Download issues of this DC" onclick="event.stopPropagation();scHealthDownloadDc_('${escapeHtml(d.dc)}')" style="display:inline-block; margin-left:3px; padding:0 5px; border:1px solid #16a34a; border-radius:6px; background:#f0fdf4; color:#166534; font-size:0.62rem; font-weight:950;">⬇</span>` : ""}</div><div>${d.status === "ok" ? d.rows.toLocaleString("en-IN") : (d.status === "empty" ? "Empty" : "—")}</div>
+                    <div style="text-align:left;">${open ? "▾" : "▸"} ${escapeHtml(d.dc)}${d.source === "NOT UPLOADED" ? ` <span style="font-size:0.5rem; font-weight:900; color:#b45309;" title="Not uploaded to Division Master yet">(not uploaded)</span>` : ""}${d.issues && d.issues.length ? ` <span role="button" title="Download issues of this Zone" onclick="event.stopPropagation();scHealthDownloadDc_('${escapeHtml(d.dc)}')" style="display:inline-block; margin-left:3px; padding:0 5px; border:1px solid #16a34a; border-radius:6px; background:#f0fdf4; color:#166534; font-size:0.62rem; font-weight:950;">⬇</span>` : ""}</div><div>${d.status === "ok" ? d.rows.toLocaleString("en-IN") : (d.status === "empty" ? "Empty" : "—")}</div>
                     <div>${scHealthFmtDate_(d.masterDate)}</div><div>${d.status === "ok" ? scHealthFmtTs_(d.cashTs) : "—"}</div>
                     <div>${d.inFreeze === true ? "✅" : (d.inFreeze === false ? "❌" : "—")}</div><div>${icon[d.state]}${d.red ? `<br><span style="font-size:0.55rem; color:#b91c1c;">${d.red}</span>` : ""}${!d.red && d.yel ? `<br><span style="font-size:0.55rem; color:#b45309;">${d.yel}</span>` : ""}</div></div>`;
                 if (open) html += `<div class="summary-table-row" style="grid-template-columns:1fr; text-align:left; background:#f8fafc;"><div>${scHealthDcDetailHtml_(d)}</div></div>`;
             });
             html += `</div>
                 <div style="display:flex; gap:10px; margin-top:12px;">
-                    <button type="button" onclick="scHealthDownload_('PDF')" style="flex:1; height:44px; border:none; border-radius:14px; background:#ef4444; color:#fff; font-size:0.78rem; font-weight:950;">PDF${scHealthState_.openDc ? " - " + escapeHtml(scHealthState_.openDc) : " - ALL DC"}</button>
-                    <button type="button" onclick="scHealthDownload_('EXCEL')" style="flex:1; height:44px; border:none; border-radius:14px; background:#16a34a; color:#fff; font-size:0.78rem; font-weight:950;">EXCEL${scHealthState_.openDc ? " - " + escapeHtml(scHealthState_.openDc) : " - ALL DC"}</button>
+                    <button type="button" onclick="scHealthDownload_('PDF')" style="flex:1; height:44px; border:none; border-radius:14px; background:#ef4444; color:#fff; font-size:0.78rem; font-weight:950;">PDF${scHealthState_.openDc ? " - " + escapeHtml(scHealthState_.openDc) : " - ALL ZONES"}</button>
+                    <button type="button" onclick="scHealthDownload_('EXCEL')" style="flex:1; height:44px; border:none; border-radius:14px; background:#16a34a; color:#fff; font-size:0.78rem; font-weight:950;">EXCEL${scHealthState_.openDc ? " - " + escapeHtml(scHealthState_.openDc) : " - ALL ZONES"}</button>
                 </div>
                 <button type="button" onclick="initDataHealth()" style="width:100%; height:40px; margin-top:8px; border:1.5px solid #93c5fd; border-radius:14px; background:#eff6ff; color:#1d4ed8; font-size:0.74rem; font-weight:900;">🔄 Check again</button>`;
             box.innerHTML = html;
         }
         function scHealthDcDetailHtml_(d) {
-            if (d.status === "empty") return `<div style="font-size:0.7rem; font-weight:800; color:#475569;">⚪ Sheet has only a header - data not entered yet (this DC is counted as zero in reports).</div>`;
+            if (d.status === "empty") return `<div style="font-size:0.7rem; font-weight:800; color:#475569;">⚪ Sheet has only a header - data not entered yet (this Zone is counted as zero in reports).</div>`;
             if (!d.issues.length) return `<div style="font-size:0.72rem; font-weight:900; color:#15803d;">🟢 No problem found. HQ: ${d.hqCount || 0}</div>`;
             const lv = { r: ["🔴", "#b91c1c"], y: ["🟡", "#b45309"], i: ["ℹ️", "#475569"] };
             return d.issues.map((x) => `<div style="border-left:4px solid ${lv[x.level][1]}; background:#fff; border-radius:8px; padding:7px 9px; margin:5px 0;">
@@ -12114,12 +12117,12 @@ const MASTER_SECURE_API_URL = "";        (function () {
                 "Same HQ written in different spellings - keep one correct spelling for all consumers": "एक ही HQ अलग-अलग spelling में लिखा है - सभी consumers में एक सही spelling रखें",
                 "Similar village names - check if the same village is written two ways (different villages can also look alike)": "मिलते-जुलते गांव के नाम - देखें कि एक ही गांव दो तरह से तो नहीं लिखा (अलग गांव भी मिलते-जुलते हो सकते हैं)",
                 "Check whether the complete data was pasted (rows missing or extra)": "देखें कि पूरा data पेस्ट हुआ या नहीं (rows कम या ज्यादा तो नहीं)",
-                "Check DC/HQ of these consumers": "इन consumers की DC / HQ जांचें",
+                "Check Zone/HQ of these consumers": "इन consumers की Zone / HQ जांचें",
                 "Cash list never uploaded": "Cash list कभी upload नहीं हुई",
-                "Upload Cash List from DC/Division": "DC / Division से Cash List upload करें",
+                "Upload Cash List from Zone/Division": "Zone / Division से Cash List upload करें",
                 "Upload a new Cash List": "नई Cash List upload करें",
-                "DC is not in active Freeze": "DC चालू Freeze में नहीं है",
-                "Add in Freeze Admin > DC Freeze": "Freeze Admin > DC Freeze में जोड़ें"
+                "Zone is not in active Freeze": "Zone चालू Freeze में नहीं है",
+                "Add in Freeze Admin > Zone Freeze": "Freeze Admin > Zone Freeze में जोड़ें"
             };
             if (exact[t]) return exact[t];
             let m;
@@ -12133,7 +12136,7 @@ const MASTER_SECURE_API_URL = "";        (function () {
             if ((m = t.match(/^HQ NAME may have spelling mistakes \((\d+)\)$/))) return `HQ NAME की spelling गलत हो सकती है (${m[1]})`;
             if ((m = t.match(/^VILLAGE may have spelling mistakes \((\d+)\)$/))) return `VILLAGE की spelling गलत हो सकती है (${m[1]})`;
             if ((m = t.match(/^Consumers changed ([+-]?[\d.]+)% since last check \((.+) to (.+)\)$/))) return `पिछली जांच से consumers ${m[1]}% बदले (${m[2]} से ${m[3]})`;
-            if ((m = t.match(/^HQ contains name of another DC: (.+)$/))) return "HQ में दूसरी DC का नाम है: " + m[1];
+            if ((m = t.match(/^HQ contains name of another DC: (.+)$/))) return "HQ में दूसरी Zone का नाम है: " + m[1];
             if ((m = t.match(/^Cash list is (\d+) days old$/))) return `Cash list ${m[1]} दिन पुरानी है`;
             return scDownloadBasicEnglish_(t);
         }
@@ -12144,7 +12147,7 @@ const MASTER_SECURE_API_URL = "";        (function () {
             const scOnly_ = scHealthState_.openDc && R.dcs.some((d) => d.dc === scHealthState_.openDc) ? scHealthState_.openDc : "";
             const scDcs_ = scOnly_ ? R.dcs.filter((d) => d.dc === scOnly_) : R.dcs;
             const scFileTag_ = scOnly_ ? String(scOnly_).replace(/[\\/:*?"<>|\s]+/g, "_") : "SEONI_CIRCLE";
-            const title = scOnly_ ? `DATA HEALTH REPORT - DC ${scOnly_}` : "DATA HEALTH REPORT - SAGAR CITY DIVISION";
+            const title = scOnly_ ? `DATA HEALTH REPORT - ZONE ${scOnly_}` : "DATA HEALTH REPORT - SAGAR CITY DIVISION";
             const stamp = R.at.toLocaleString("en-IN");
             const stateTxt = { g: "OK", y: "ATTENTION", r: "ERROR", empty: "SHEET EMPTY" };
             const sumHead = ["DIVISION", "DC", "ROWS", "MASTER DATE", "CASH LIST UPLOAD", "FREEZE", "RED", "YELLOW", "STATUS", "MASTER SOURCE"];
@@ -12188,11 +12191,11 @@ const MASTER_SECURE_API_URL = "";        (function () {
             const R = scHealthState_.result;
             const d = R && R.dcs ? R.dcs.find((x) => x.dc === dcName) : null;
             if (!d) return showToast("Let the check complete first", false);
-            if (!d.issues.length) return showToast("No issue found for this DC", true);
+            if (!d.issues.length) return showToast("No issue found for this Zone", true);
             try {
                 const lvTxt = { r: "RED", y: "YELLOW", i: "INFO" };
                 const csvSafe = (v) => { const t = String(v ?? ""); return /[",\n]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t; };
-                const lines = [[`DATA HEALTH - DC ${d.dc}`], [`Generated: ${R.at.toLocaleString("en-IN")} | Rows in sheet: ${d.rows}`], [], ["S.NO", "DC", "LEVEL", "ISSUE", "ACTION", "IVRS", "VALUE IN SHEET"]];
+                const lines = [[`DATA HEALTH - ZONE ${d.dc}`], [`Generated: ${R.at.toLocaleString("en-IN")} | Rows in sheet: ${d.rows}`], [], ["S.NO", "DC", "LEVEL", "ISSUE", "ACTION", "IVRS", "VALUE IN SHEET"]];
                 let sno = 0;
                 d.issues.forEach((x) => {
                     const t = scHealthHi_(x.title), f = scHealthHi_(x.fix);
@@ -12433,7 +12436,7 @@ const MASTER_SECURE_API_URL = "";        (function () {
         // rahi thi (pichli screen se bachi hui, apne retry attempts poore kar rahi
         // thi) - sab EK HI Apps Script project par ek saath takra gayi. Itni saari
         // requests ek saath jaane par Google ka content-serving hissa (echo) kabhi-
-        // kabhi 404 de deta hai - yeh "DC ka data bada hai" ya "network slow hai"
+        // kabhi 404 de deta hai - yeh "Zone ka data bada hai" ya "network slow hai"
         // nahi hai, sirf bahut zyada concurrent requests ka takraav hai.
         // Fix: har Apps Script URL (host+path, query params chhodkar) ke liye ek
         // chhota queue - ek waqt me zyada se zyada 2 requests hi us URL par jaane
@@ -12891,7 +12894,7 @@ const MASTER_SECURE_API_URL = "";        (function () {
                 setGpsCameraStatus(
                     meta.locationUnavailable ? "Location Not Found - Photo Allowed" : "Location Found",
                     meta.locationUnavailable
-                        ? "TD photo will be attached without location. Please capture the photo."
+                        ? "Photo will be attached without location. Please capture the photo."
                         : `Lat-Long: ${meta.latitude}, ${meta.longitude}. Now capture the photo.`,
                     "ready"
                 );
@@ -13019,13 +13022,9 @@ const MASTER_SECURE_API_URL = "";        (function () {
                 };
                 gpsCameraPhotoDataUrl = await drawGpsCameraOverlay(rawDataUrl, finalMeta);
                 gpsCameraPhotoFileName = `gps-camera-${dateText}-${timeText.replace(":", "-")}.jpg`;
-                if (gpsCameraTarget === "revenueTd") {
-                    revenueTdPhotoDataUrl = gpsCameraPhotoDataUrl;
-                    revenueTdPhotoName = gpsCameraPhotoFileName;
-                    updateRevenueTdPhotoStatus(true);
-                }
+                sagarGpsLastMeta_ = finalMeta;
                 updateGpsCameraPreview(finalMeta);
-                showToast(gpsCameraTarget === "revenueTd" ? "TD photo is ready, please save" : "Photo is ready, please save", true);
+                showToast("Photo is ready, please save", true);
             } catch (_) {
                 showToast("Photo could not be processed", false);
             } finally {
@@ -13095,14 +13094,21 @@ const MASTER_SECURE_API_URL = "";        (function () {
         async function downloadGpsCameraPhoto() {
             if (!gpsCameraPhotoDataUrl) return showToast("Photo is not ready", false);
             if (gpsCameraTarget === "revenueTd") {
-                revenueTdPhotoDataUrl = gpsCameraPhotoDataUrl;
-                revenueTdPhotoName = gpsCameraPhotoFileName || "line-td-photo.jpg";
+                const m_ = sagarGpsLastMeta_ || gpsCameraGeoData;
+                if (!m_ || m_.locationUnavailable || isNaN(parseFloat(m_.latitude)) || isNaN(parseFloat(m_.longitude))) {
+                    return showToast("GPS location is not available. Turn on location and take the photo again.", false);
+                }
+                if (revenueTdPhotos.length >= 3) return showToast("Maximum 3 photos allowed", false);
+                revenueTdPhotos.push({ dataUrl: gpsCameraPhotoDataUrl, name: gpsCameraPhotoFileName || ("action-photo-" + Date.now() + ".jpg") });
+                revenueTdGeo = { latitude: m_.latitude, longitude: m_.longitude, locationText: m_.locationText || "" };
+                revenueTdPhotoDataUrl = revenueTdPhotos[0].dataUrl;
+                revenueTdPhotoName = revenueTdPhotos[0].name;
                 updateRevenueTdPhotoStatus(true);
                 const modal = document.getElementById("gps-camera-modal");
                 if (modal) modal.style.display = "none";
                 const remarkInput = document.getElementById("revenue-td-remark");
-                if (remarkInput) remarkInput.focus();
-                showToast("TD photo saved in the form, enter remark and submit", true);
+                if (remarkInput && revenueTdPhotos.length >= 3) remarkInput.focus();
+                showToast("Photo " + revenueTdPhotos.length + "/3 saved. " + (revenueTdPhotos.length < 3 ? "Add more photos or " : "") + "enter remark and submit", true);
                 return;
             }
             const fileName = gpsCameraPhotoFileName || "gps-camera-photo.jpg";
@@ -14258,7 +14264,7 @@ const MASTER_SECURE_API_URL = "";        (function () {
                 billed: idx(["Billed_amount", "Billed Amount"]), rebate: idx(["Court_Rebate", "court_rebate"]),
                 pay: idx(["payment", "Payment amount", "Payment Received"]), status: idx(["Case_Status"]), statusDt: idx(["Case_Status_Dt"])
             };
-            if (c.pn < 0 || c.dc < 0 || c.billed < 0 || c.pay < 0) throw new Error("Pending list format does not match (Panchanama_No / DC / Billed_amount / payment column not found)");
+            if (c.pn < 0 || c.dc < 0 || c.billed < 0 || c.pay < 0) throw new Error("Pending list format does not match (Panchanama_No / Zone / Billed_amount / payment column not found)");
             if (c.status < 0 && !opts.history) throw new Error("Case_Status column not found - please download the Pending for Payment list with Case_Status column");
             const txt = (row, i) => (i > -1 ? (row[i] instanceof Date ? formatOmvigCellDate_(row[i]) : String(row[i] ?? "").trim()) : "");
             const rows = []; let skippedDisposed = 0;
@@ -14862,7 +14868,7 @@ const MASTER_SECURE_API_URL = "";        (function () {
                 await Promise.all(retryList.map(fetchOneDc));
             }
             if (failedDcs.length) {
-                throw new Error(`O&M/VIG data could not be loaded - DC(s): ${failedDcs.join(", ")}`);
+                throw new Error(`O&M/VIG data could not be loaded - Zone(s): ${failedDcs.join(", ")}`);
             }
             return { rows: allRows, freeze_date: freezeDateOut };
         }
@@ -15292,7 +15298,7 @@ const MASTER_SECURE_API_URL = "";        (function () {
         }
 
         function renderOmvigDcListHtml_(rowsWithStatus) {
-            if (!rowsWithStatus.length) return `<div style="text-align:center; color:#9f1239; font-size:0.72rem; margin-top:10px;">No O&M/VIG case found for this DC.</div>`;
+            if (!rowsWithStatus.length) return `<div style="text-align:center; color:#9f1239; font-size:0.72rem; margin-top:10px;">No O&M/VIG case found for this Zone.</div>`;
             const totalCount = rowsWithStatus.length;
             const paidCount = rowsWithStatus.filter((r) => r.isPaidNow).length;
             const partPaidCount = rowsWithStatus.filter((r) => !r.isPaidNow && r.paidAmountNow > 0).length;
@@ -15530,10 +15536,10 @@ const MASTER_SECURE_API_URL = "";        (function () {
             let summaryHtml, listHtml = "";
             if (omvigFilterStatus) {
                 const filteredRows = filterOmvigRowsByStatus_(rowsWithStatus, omvigFilterStatus);
-                summaryHtml = scOmSummaryTableHtml_("DC NAME", [buildOmvigStatusSummaryRow_(filteredRows, activeDC, omvigFilterStatus)], `DC SUMMARY - ${omvigFilterStatus} (AMOUNT IN LAKH)`, omvigPaidColLabel_(), "PENDING");
+                summaryHtml = scOmSummaryTableHtml_("DC NAME", [buildOmvigStatusSummaryRow_(filteredRows, activeDC, omvigFilterStatus)], `ZONE SUMMARY - ${omvigFilterStatus} (AMOUNT IN LAKH)`, omvigPaidColLabel_(), "PENDING");
                 listHtml = renderOmvigDcListHtml_(filteredRows);
             } else {
-                summaryHtml = scOmSummaryTableHtml_("DC NAME", [buildOmvigSingleDcSummaryRow_(rowsWithStatus, activeDC)], "DC SUMMARY (AMOUNT IN LAKH)", omvigPaidColLabel_(), "PENDING");
+                summaryHtml = scOmSummaryTableHtml_("DC NAME", [buildOmvigSingleDcSummaryRow_(rowsWithStatus, activeDC)], "ZONE SUMMARY (AMOUNT IN LAKH)", omvigPaidColLabel_(), "PENDING");
             }
             return summaryHtml + statusSelectHtml + listHtml;
         }
@@ -15556,20 +15562,20 @@ const MASTER_SECURE_API_URL = "";        (function () {
         // current scope hai (poori Division ya ek DC) usi par lagta hai.
         function renderOmvigDivisionLevelHtml_(rowsWithStatus) {
             const dcOptions = getDivisionDcNames(activeDiv).map((n) => ({ value: n, label: n }));
-            const dcSelectHtml = omvigFilterSelectHtml_("omvig-division-dc-select", "-- Select DC --", dcOptions, omvigFilterDc);
+            const dcSelectHtml = omvigFilterSelectHtml_("omvig-division-dc-select", "-- Select Zone --", dcOptions, omvigFilterDc);
             const statusSelectHtml = omvigFilterSelectHtml_("omvig-division-status-select", "-- Select Paid/Unpaid --", OMVIG_STATUS_OPTIONS_, omvigFilterStatus) + omvigSlabSelectHtml_();
             const filteredRowsWithStatus = omvigFilterStatus ? filterOmvigRowsByStatus_(rowsWithStatus, omvigFilterStatus) : rowsWithStatus;
             const titleSuffix = omvigFilterStatus ? ` - ${omvigFilterStatus}` : "";
             let summaryHtml;
             if (!omvigFilterDc) {
-                summaryHtml = scOmSummaryTableHtml_("DC NAME", appendOmvigTotalRow_(buildOmvigDivisionDcSummaryRows_(filteredRowsWithStatus, activeDiv)), `DC WISE SUMMARY${titleSuffix} (AMOUNT IN LAKH)`, omvigPaidColLabel_(), "PENDING");
+                summaryHtml = scOmSummaryTableHtml_("DC NAME", appendOmvigTotalRow_(buildOmvigDivisionDcSummaryRows_(filteredRowsWithStatus, activeDiv)), `ZONE WISE SUMMARY${titleSuffix} (AMOUNT IN LAKH)`, omvigPaidColLabel_(), "PENDING");
             } else if (!omvigFilterStatus) {
                 const dcRows = rowsWithStatus.filter((r) => normalizeDcName(r.dc_name) === normalizeDcName(omvigFilterDc));
-                summaryHtml = scOmSummaryTableHtml_("DC NAME", [buildOmvigSingleDcSummaryRow_(dcRows, omvigFilterDc)], "DC SUMMARY (AMOUNT IN LAKH)", omvigPaidColLabel_(), "PENDING");
+                summaryHtml = scOmSummaryTableHtml_("DC NAME", [buildOmvigSingleDcSummaryRow_(dcRows, omvigFilterDc)], "ZONE SUMMARY (AMOUNT IN LAKH)", omvigPaidColLabel_(), "PENDING");
             } else {
                 const dcRows = rowsWithStatus.filter((r) => normalizeDcName(r.dc_name) === normalizeDcName(omvigFilterDc));
                 const filteredRows = filterOmvigRowsByStatus_(dcRows, omvigFilterStatus);
-                summaryHtml = scOmSummaryTableHtml_("DC NAME", [buildOmvigStatusSummaryRow_(filteredRows, omvigFilterDc, omvigFilterStatus)], `DC SUMMARY - ${omvigFilterStatus} (AMOUNT IN LAKH)`, omvigPaidColLabel_(), "PENDING");
+                summaryHtml = scOmSummaryTableHtml_("DC NAME", [buildOmvigStatusSummaryRow_(filteredRows, omvigFilterDc, omvigFilterStatus)], `ZONE SUMMARY - ${omvigFilterStatus} (AMOUNT IN LAKH)`, omvigPaidColLabel_(), "PENDING");
             }
             return summaryHtml + dcSelectHtml + statusSelectHtml;
         }
@@ -15604,19 +15610,19 @@ const MASTER_SECURE_API_URL = "";        (function () {
                 // label ke liye ab O&M/VIG-only buildOmvigCircleDcWiseSummaryRows_
                 // (bilkul wahi DC-wise+SUB_TOTAL+GRAND_TOTAL shape) use karte hain,
                 // Freeze Report ka shared function bilkul nahi chheda.
-                summaryHtml = scOmSummaryTableHtml_("DC NAME", buildOmvigCircleDcWiseSummaryRows_(filteredRowsWithStatus), `DC WISE SUMMARY${titleSuffix} (AMOUNT IN LAKH)`, omvigPaidColLabel_(), "PENDING");
+                summaryHtml = scOmSummaryTableHtml_("DC NAME", buildOmvigCircleDcWiseSummaryRows_(filteredRowsWithStatus), `ZONE WISE SUMMARY${titleSuffix} (AMOUNT IN LAKH)`, omvigPaidColLabel_(), "PENDING");
             } else {
                 const dcOptions = getDivisionDcNames(omvigFilterDivision).map((n) => ({ value: n, label: n }));
-                dcSelectHtml = omvigFilterSelectHtml_("omvig-circle-dc-select", "-- Select DC --", dcOptions, omvigFilterDc);
+                dcSelectHtml = omvigFilterSelectHtml_("omvig-circle-dc-select", "-- Select Zone --", dcOptions, omvigFilterDc);
                 if (!omvigFilterDc) {
-                    summaryHtml = scOmSummaryTableHtml_("DC NAME", appendOmvigTotalRow_(buildOmvigDivisionDcSummaryRows_(filteredRowsWithStatus, omvigFilterDivision)), `DC-WISE SUMMARY${titleSuffix} (AMOUNT IN LAKH)`, omvigPaidColLabel_(), "PENDING");
+                    summaryHtml = scOmSummaryTableHtml_("DC NAME", appendOmvigTotalRow_(buildOmvigDivisionDcSummaryRows_(filteredRowsWithStatus, omvigFilterDivision)), `ZONE-WISE SUMMARY${titleSuffix} (AMOUNT IN LAKH)`, omvigPaidColLabel_(), "PENDING");
                 } else if (!omvigFilterStatus) {
                     const dcRows = rowsWithStatus.filter((r) => normalizeDcName(r.dc_name) === normalizeDcName(omvigFilterDc));
-                    summaryHtml = scOmSummaryTableHtml_("DC NAME", [buildOmvigSingleDcSummaryRow_(dcRows, omvigFilterDc)], "DC SUMMARY (AMOUNT IN LAKH)", omvigPaidColLabel_(), "PENDING");
+                    summaryHtml = scOmSummaryTableHtml_("DC NAME", [buildOmvigSingleDcSummaryRow_(dcRows, omvigFilterDc)], "ZONE SUMMARY (AMOUNT IN LAKH)", omvigPaidColLabel_(), "PENDING");
                 } else {
                     const dcRows = rowsWithStatus.filter((r) => normalizeDcName(r.dc_name) === normalizeDcName(omvigFilterDc));
                     const filteredRows = filterOmvigRowsByStatus_(dcRows, omvigFilterStatus);
-                    summaryHtml = scOmSummaryTableHtml_("DC NAME", [buildOmvigStatusSummaryRow_(filteredRows, omvigFilterDc, omvigFilterStatus)], `DC SUMMARY - ${omvigFilterStatus} (AMOUNT IN LAKH)`, omvigPaidColLabel_(), "PENDING");
+                    summaryHtml = scOmSummaryTableHtml_("DC NAME", [buildOmvigStatusSummaryRow_(filteredRows, omvigFilterDc, omvigFilterStatus)], `ZONE SUMMARY - ${omvigFilterStatus} (AMOUNT IN LAKH)`, omvigPaidColLabel_(), "PENDING");
                 }
             }
             return summaryHtml + divSelectHtml + dcSelectHtml + statusSelectHtml;
@@ -16173,10 +16179,10 @@ const MASTER_SECURE_API_URL = "";        (function () {
             let summaryHtml, listHtml = "";
             if (omvigFilterStatus) {
                 const filteredRows = filterOmvigRowsByStatus_(rowsWithStatus, omvigFilterStatus);
-                summaryHtml = scOmSummaryTableHtml_("DC NAME", [omvigDailyStatusRow_(dcSummaryMap, filteredRows, activeDC, omvigFilterStatus)], `DC SUMMARY - ${omvigFilterStatus} (AMOUNT IN LAKH)`, omvigDailyPaidLbl_(), "PENDING");
+                summaryHtml = scOmSummaryTableHtml_("DC NAME", [omvigDailyStatusRow_(dcSummaryMap, filteredRows, activeDC, omvigFilterStatus)], `ZONE SUMMARY - ${omvigFilterStatus} (AMOUNT IN LAKH)`, omvigDailyPaidLbl_(), "PENDING");
                 listHtml = renderOmvigDcListHtml_(filteredRows);
             } else {
-                summaryHtml = scOmSummaryTableHtml_("DC NAME", [omvigDailyDcSummaryGroup_(dcSummaryMap, activeDC)], "DC SUMMARY (AMOUNT IN LAKH)", omvigDailyPaidLbl_(), "PENDING");
+                summaryHtml = scOmSummaryTableHtml_("DC NAME", [omvigDailyDcSummaryGroup_(dcSummaryMap, activeDC)], "ZONE SUMMARY (AMOUNT IN LAKH)", omvigDailyPaidLbl_(), "PENDING");
             }
             return summaryHtml + statusSelectHtml + listHtml;
         }
@@ -16187,18 +16193,18 @@ const MASTER_SECURE_API_URL = "";        (function () {
         // filter kar sakte hain, DC chunna zaroori nahi.
         function renderOmvigDailyDivisionLevelHtml_(rowsWithStatus, dcSummaryMap) {
             const dcOptions = getDivisionDcNames(activeDiv).map((n) => ({ value: n, label: n }));
-            const dcSelectHtml = omvigFilterSelectHtml_("omvig-division-dc-select", "-- Select DC --", dcOptions, omvigFilterDc);
+            const dcSelectHtml = omvigFilterSelectHtml_("omvig-division-dc-select", "-- Select Zone --", dcOptions, omvigFilterDc);
             const statusSelectHtml = omvigFilterSelectHtml_("omvig-division-status-select", "-- Select Paid/Unpaid --", OMVIG_STATUS_OPTIONS_, omvigFilterStatus) + omvigSlabSelectHtml_();
             const titleSuffix = omvigFilterStatus ? ` - ${omvigFilterStatus}` : "";
             let summaryHtml;
             if (!omvigFilterDc) {
-                summaryHtml = scOmSummaryTableHtml_("DC NAME", appendOmvigTotalRow_(omvigDailyDivisionDcSummaryRows_(dcSummaryMap, activeDiv, omvigFilterStatus)), `DC WISE SUMMARY${titleSuffix} (AMOUNT IN LAKH)`, omvigDailyPaidLbl_(), "PENDING");
+                summaryHtml = scOmSummaryTableHtml_("DC NAME", appendOmvigTotalRow_(omvigDailyDivisionDcSummaryRows_(dcSummaryMap, activeDiv, omvigFilterStatus)), `ZONE WISE SUMMARY${titleSuffix} (AMOUNT IN LAKH)`, omvigDailyPaidLbl_(), "PENDING");
             } else if (!omvigFilterStatus) {
-                summaryHtml = scOmSummaryTableHtml_("DC NAME", [omvigDailyDcSummaryGroup_(dcSummaryMap, omvigFilterDc)], "DC SUMMARY (AMOUNT IN LAKH)", omvigDailyPaidLbl_(), "PENDING");
+                summaryHtml = scOmSummaryTableHtml_("DC NAME", [omvigDailyDcSummaryGroup_(dcSummaryMap, omvigFilterDc)], "ZONE SUMMARY (AMOUNT IN LAKH)", omvigDailyPaidLbl_(), "PENDING");
             } else {
                 const dcRows = rowsWithStatus.filter((r) => normalizeDcName(r.dc_name) === normalizeDcName(omvigFilterDc));
                 const filteredRows = filterOmvigRowsByStatus_(dcRows, omvigFilterStatus);
-                summaryHtml = scOmSummaryTableHtml_("DC NAME", [omvigDailyStatusRow_(dcSummaryMap, filteredRows, omvigFilterDc, omvigFilterStatus)], `DC SUMMARY - ${omvigFilterStatus} (AMOUNT IN LAKH)`, omvigDailyPaidLbl_(), "PENDING");
+                summaryHtml = scOmSummaryTableHtml_("DC NAME", [omvigDailyStatusRow_(dcSummaryMap, filteredRows, omvigFilterDc, omvigFilterStatus)], `ZONE SUMMARY - ${omvigFilterStatus} (AMOUNT IN LAKH)`, omvigDailyPaidLbl_(), "PENDING");
             }
             return summaryHtml + dcSelectHtml + statusSelectHtml;
         }
@@ -16210,18 +16216,18 @@ const MASTER_SECURE_API_URL = "";        (function () {
             const titleSuffix = omvigFilterStatus ? ` - ${omvigFilterStatus}` : "";
             let summaryHtml, dcSelectHtml = "";
             if (!omvigFilterDivision) {
-                summaryHtml = scOmSummaryTableHtml_("DC NAME", omvigDailyCircleDcWiseSummaryRows_(dcSummaryMap, omvigFilterStatus), `DC WISE SUMMARY${titleSuffix} (AMOUNT IN LAKH)`, omvigDailyPaidLbl_(), "PENDING");
+                summaryHtml = scOmSummaryTableHtml_("DC NAME", omvigDailyCircleDcWiseSummaryRows_(dcSummaryMap, omvigFilterStatus), `ZONE WISE SUMMARY${titleSuffix} (AMOUNT IN LAKH)`, omvigDailyPaidLbl_(), "PENDING");
             } else {
                 const dcOptions = getDivisionDcNames(omvigFilterDivision).map((n) => ({ value: n, label: n }));
-                dcSelectHtml = omvigFilterSelectHtml_("omvig-circle-dc-select", "-- Select DC --", dcOptions, omvigFilterDc);
+                dcSelectHtml = omvigFilterSelectHtml_("omvig-circle-dc-select", "-- Select Zone --", dcOptions, omvigFilterDc);
                 if (!omvigFilterDc) {
-                    summaryHtml = scOmSummaryTableHtml_("DC NAME", appendOmvigTotalRow_(omvigDailyDivisionDcSummaryRows_(dcSummaryMap, omvigFilterDivision, omvigFilterStatus)), `DC-WISE SUMMARY${titleSuffix} (AMOUNT IN LAKH)`, omvigDailyPaidLbl_(), "PENDING");
+                    summaryHtml = scOmSummaryTableHtml_("DC NAME", appendOmvigTotalRow_(omvigDailyDivisionDcSummaryRows_(dcSummaryMap, omvigFilterDivision, omvigFilterStatus)), `ZONE-WISE SUMMARY${titleSuffix} (AMOUNT IN LAKH)`, omvigDailyPaidLbl_(), "PENDING");
                 } else if (!omvigFilterStatus) {
-                    summaryHtml = scOmSummaryTableHtml_("DC NAME", [omvigDailyDcSummaryGroup_(dcSummaryMap, omvigFilterDc)], "DC SUMMARY (AMOUNT IN LAKH)", omvigDailyPaidLbl_(), "PENDING");
+                    summaryHtml = scOmSummaryTableHtml_("DC NAME", [omvigDailyDcSummaryGroup_(dcSummaryMap, omvigFilterDc)], "ZONE SUMMARY (AMOUNT IN LAKH)", omvigDailyPaidLbl_(), "PENDING");
                 } else {
                     const dcRows = rowsWithStatus.filter((r) => normalizeDcName(r.dc_name) === normalizeDcName(omvigFilterDc));
                     const filteredRows = filterOmvigRowsByStatus_(dcRows, omvigFilterStatus);
-                    summaryHtml = scOmSummaryTableHtml_("DC NAME", [omvigDailyStatusRow_(dcSummaryMap, filteredRows, omvigFilterDc, omvigFilterStatus)], `DC SUMMARY - ${omvigFilterStatus} (AMOUNT IN LAKH)`, omvigDailyPaidLbl_(), "PENDING");
+                    summaryHtml = scOmSummaryTableHtml_("DC NAME", [omvigDailyStatusRow_(dcSummaryMap, filteredRows, omvigFilterDc, omvigFilterStatus)], `ZONE SUMMARY - ${omvigFilterStatus} (AMOUNT IN LAKH)`, omvigDailyPaidLbl_(), "PENDING");
                 }
             }
             return summaryHtml + divSelectHtml + dcSelectHtml + statusSelectHtml;
@@ -16373,7 +16379,7 @@ const MASTER_SECURE_API_URL = "";        (function () {
                 const pendingCount = omvigFilterStatus === "PAID" ? 0 : rowsWithStatus.filter((r) => omvigIsInPendingBucket_(r)).length;
                 const paidPercent = totalCount ? ((paidCount / totalCount) * 100).toFixed(1) : "0.0";
                 const pendingPercent = totalCount ? (100 - Number(paidPercent)).toFixed(1) : "0.0";
-                let scope = activeViewLevel === "DC" ? `DC - ${activeDC}` : (activeViewLevel === "DIVISION" ? activeDiv : "SAGAR CITY DIVISION");
+                let scope = activeViewLevel === "DC" ? `ZONE - ${activeDC}` : (activeViewLevel === "DIVISION" ? activeDiv : "SAGAR CITY DIVISION");
                 // USER REQUEST (2026-09-14): download ka title/filename bhi
                 // batana chahiye ki kaunsa filter laga hua hai (jab laga ho).
                 const scopeExtras = [];
@@ -16604,7 +16610,7 @@ const MASTER_SECURE_API_URL = "";        (function () {
                 const totalCount = rowsWithStatus.length;
                 const totalAmount = rowsWithStatus.reduce((sum, r) => sum + (Number(r.paidAmountNow) || 0), 0);
 
-                let scope = activeViewLevel === "DC" ? `DC - ${activeDC}` : (activeViewLevel === "DIVISION" ? activeDiv : "SAGAR CITY DIVISION");
+                let scope = activeViewLevel === "DC" ? `ZONE - ${activeDC}` : (activeViewLevel === "DIVISION" ? activeDiv : "SAGAR CITY DIVISION");
                 const scopeExtras = [];
                 if (activeViewLevel === "CIRCLE" && omvigFilterDivision) scopeExtras.push(omvigFilterDivision.replace(/^DIVISION\s+/i, ""));
                 if ((activeViewLevel === "CIRCLE" || activeViewLevel === "DIVISION") && omvigFilterDc) scopeExtras.push(omvigFilterDc);
@@ -18052,12 +18058,12 @@ const MASTER_SECURE_API_URL = "";        (function () {
                 if (dc && activeViewLevel !== "DC") {
                     const tokens = ["SAGAR CITY DIVISION", activeDiv, ...Object.keys(divisionConfigs || {})].filter(Boolean);
                     const hit = tokens.find((tk) => up(t).includes(up(tk)));
-                    if (hit) { const i = up(t).indexOf(up(hit)); t = t.slice(0, i) + `DC - ${dc}` + t.slice(i + hit.length); }
-                    else if (!up(t).includes(up(dc))) t = `${t} - DC - ${dc}`;
+                    if (hit) { const i = up(t).indexOf(up(hit)); t = t.slice(0, i) + `ZONE - ${dc}` + t.slice(i + hit.length); }
+                    else if (!up(t).includes(up(dc))) t = `${t} - ZONE - ${dc}`;
                 }
                 if (hq) {
                     const dcName = dc || activeDC || "";
-                    const cands = [`DC - ${dcName}`, `DC ${dcName}`, dcName].filter((x) => x && x.trim() !== "DC -" && x.trim() !== "DC");
+                    const cands = [`ZONE - ${dcName}`, `ZONE ${dcName}`, dcName].filter((x) => x && x.trim() !== "ZONE -" && x.trim() !== "DC");
                     const hit = cands.find((c) => up(t).includes(up(c)));
                     if (up(t).includes(up(hq))) return t;
                     if (hit) { const i = up(t).indexOf(up(hit)) + hit.length; t = t.slice(0, i) + ` - HQ ${hq}` + t.slice(i); }
@@ -19150,12 +19156,12 @@ const MASTER_SECURE_API_URL = "";        (function () {
 
                 const distribution = getFeederDcDistribution(row);
                 if (!distribution.length) {
-                    return showToast(`DC mapping/percentage of ${row.feeder} is still pending`, false);
+                    return showToast(`Zone mapping/percentage of ${row.feeder} is still pending`, false);
                 }
 
                 const totalPercent = distribution.reduce((sum, item) => sum + Number(item.percent || 0), 0);
                 if (Number(totalPercent.toFixed(2)) > 100) {
-                    return showToast(`Total DC percentage of ${row.feeder} cannot be more than 100`, false);
+                    return showToast(`Total Zone percentage of ${row.feeder} cannot be more than 100`, false);
                 }
 
                 distribution.forEach((item) => {
@@ -19624,7 +19630,7 @@ const MASTER_SECURE_API_URL = "";        (function () {
             let found = byCase.find((record) => normalizeLookupValue(record.dcName) === normalizedDc);
             if (!found) {
                 const firstMatchDc = byCase[0].dcName || "UNKNOWN";
-                return showToast(`Case found but it belongs to DC ${firstMatchDc}`, false);
+                return showToast(`Case found but it belongs to Zone ${firstMatchDc}`, false);
             }
             currentCourtRecord = found;
             document.getElementById("court-panchnama").innerText = found.panchnamaNo || "N/A";
@@ -20195,7 +20201,7 @@ const MASTER_SECURE_API_URL = "";        (function () {
             if (dcLabel) {
                 if (activeDC) {
                     dcLabel.style.display = "block";
-                    dcLabel.innerText = `DC: ${activeDC}`;
+                    dcLabel.innerText = `ZONE: ${activeDC}`;
                 } else {
                     dcLabel.style.display = "none";
                 }
@@ -20343,8 +20349,8 @@ const MASTER_SECURE_API_URL = "";        (function () {
             const ivrsIndex = findIndex(["IVRS"], 0);
             const nameIndex = findIndex(["CONSUMERNAME", "CONSUMER"], 1);
             const fatherIndex = findIndex(["FATHERNAME", "FATHER"], 2);
-            const villageIndex = findIndex(["VILLAGE"], 3);
-            const hqIndex = findIndex(["HQNAME", "HQ"], 4);
+            const villageIndex = findIndex(["VILLAGE", "GROUP"], 3);
+            const hqIndex = findIndex(["HQNAME", "FEEDERNAME", "HQ", "FEEDER"], 4);
             const categoryIndex = findIndex(["TARRIFCATEGORY", "TARIFFCATEGORY", "CATEGORY"], 5);
             const mobileIndex = findIndex(["MOBILENO", "MOBILE"], 6);
             const arrearsIndex = findIndex(["ARREARS"], 7);
@@ -20359,6 +20365,7 @@ const MASTER_SECURE_API_URL = "";        (function () {
             const lastPayAmtIndex = findIndex(["LASTPAYMENTAMOUNT"], -1); // UPDATE 176
             const connectionIndex = findIndex(["CONNECTIONDATE", "DATEOFCONNECTION"], -1); // NP5Y 2026-10-20
             const meteringIndex = findIndex(["METERINGSTATUS", "METERING"], -1); // PUMP 2026-10-21
+            const statusIndex = findIndex(["CONSUMERSTATUS"], -1); // SAGAR: consumer status
 
             return lines.slice(headerLineIndex + 1).map((line) => {
                 const cols = splitCsvLine(line);
@@ -20378,6 +20385,7 @@ const MASTER_SECURE_API_URL = "";        (function () {
                     lastPaymentAmount: lastPayAmtIndex >= 0 ? scParseLpAmount_(cols[lastPayAmtIndex]) : 0,
                     connectionDate: connectionIndex >= 0 ? parseConsumerConnectionDate(cols[connectionIndex]) : "",
                     meteringStatus: meteringIndex >= 0 ? String(cols[meteringIndex] || "").trim() : "",
+                    consumerStatus: statusIndex >= 0 ? String(cols[statusIndex] || "").trim().toUpperCase() : "",
                     hasPaymentDateData: lastPaymentIndex >= 0,
                     neverPaid: lastPaymentIndex >= 0 ? !lastPaymentDate : false
                 };
@@ -20445,6 +20453,7 @@ const MASTER_SECURE_API_URL = "";        (function () {
                 lastPaymentAmount: scParseLpAmount_(getConsumerField(row, ["LAST PAYMENT AMOUNT"])),
                 connectionDate: parseConsumerConnectionDate(getConsumerField(row, ["CONNECTION DATE", "DATE OF CONNECTION"])),
                 meteringStatus: String(getConsumerField(row, ["METERING STATUS", "METERING"]) || "").trim(),
+                consumerStatus: String(getConsumerField(row, ["CONSUMER STATUS"]) || "").trim().toUpperCase(),
                 hasPaymentDateData: hasPaymentDateData,
                 neverPaid: hasPaymentDateData ? !lastPaymentDate : false
             };
@@ -20658,8 +20667,8 @@ const MASTER_SECURE_API_URL = "";        (function () {
             const ivrsIndex = findIndex(["IVRS"], 0);
             const nameIndex = findIndex(["CONSUMERNAME", "CONSUMER"], 1);
             const fatherIndex = findIndex(["FATHERNAME", "FATHER"], 2);
-            const villageIndex = findIndex(["VILLAGE"], 3);
-            const hqIndex = findIndex(["HQNAME", "HQ"], 4);
+            const villageIndex = findIndex(["VILLAGE", "GROUP"], 3);
+            const hqIndex = findIndex(["HQNAME", "FEEDERNAME", "HQ", "FEEDER"], 4);
             const categoryIndex = findIndex(["TARRIFCATEGORY", "TARIFFCATEGORY", "CATEGORY"], 5);
             const mobileIndex = findIndex(["MOBILENO", "MOBILE"], 6);
             const arrearsIndex = findIndex(["ARREARS"], 7);
@@ -20669,6 +20678,7 @@ const MASTER_SECURE_API_URL = "";        (function () {
             const lastPayAmtIndex = findIndex(["LASTPAYMENTAMOUNT"], -1); // UPDATE 176
             const connectionIndex = findIndex(["CONNECTIONDATE", "DATEOFCONNECTION"], -1); // NP5Y 2026-10-20
             const meteringIndex = findIndex(["METERINGSTATUS", "METERING"], -1); // PUMP 2026-10-21
+            const statusIndex = findIndex(["CONSUMERSTATUS"], -1); // SAGAR: consumer status
             const cellValue = (cells, index) => {
                 const cell = cells[index] || {};
                 return String(cell.f || cell.v || "").trim();
@@ -20692,6 +20702,7 @@ const MASTER_SECURE_API_URL = "";        (function () {
                     lastPaymentAmount: lastPayAmtIndex >= 0 ? scParseLpAmount_(cellValue(cells, lastPayAmtIndex)) : 0,
                     connectionDate: connectionIndex >= 0 ? parseConsumerConnectionDate(cellValue(cells, connectionIndex)) : "",
                     meteringStatus: meteringIndex >= 0 ? cellValue(cells, meteringIndex) : "",
+                    consumerStatus: statusIndex >= 0 ? cellValue(cells, statusIndex).toUpperCase() : "",
                     hasPaymentDateData: lastPaymentIndex >= 0,
                     neverPaid: lastPaymentIndex >= 0 ? !lastPaymentDate : false
                 };
@@ -20770,8 +20781,14 @@ const MASTER_SECURE_API_URL = "";        (function () {
             const tdEntry = getRevenueTdEntryLocal(record.ivrsNo || searchedIvrs);
             const tdStatusHtml = tdEntry ? `
                 <div class="revenue-td-blink" style="margin-top:7px; background:#fef2f2; border:1.5px solid #ef4444; border-radius:12px; padding:7px; text-align:center;">
-                    <div style="font-size:0.76rem; font-weight:950; color:#991b1b;">Line TD Done - ${escapeHtml(tdEntry.tdDate || "-")} ${escapeHtml(formatRevenuePaidTime(tdEntry.tdTime))}</div>
+                    <div style="font-size:0.76rem; font-weight:950; color:#991b1b;">Action Taken - ${escapeHtml(tdEntry.tdDate || "-")} ${escapeHtml(formatRevenuePaidTime(tdEntry.tdTime))}</div>
                     ${tdEntry.remark ? `<div style="font-size:0.62rem; font-weight:850; color:#7f1d1d; margin-top:2px;">Remark: ${escapeHtml(tdEntry.remark)}</div>` : ""}
+                    ${(() => {
+                        const pl_ = scTdPhotoLinks_(tdEntry.photoLink);
+                        const thumbs_ = pl_.p.map((u, i) => u ? `<a href="${escapeHtml(u)}" target="_blank" rel="noopener" style="display:inline-block;"><img src="${escapeHtml(scTdDriveThumb_(u))}" alt="Photo ${i + 1}" loading="lazy" style="width:64px; height:64px; object-fit:cover; border-radius:8px; border:1.5px solid #fca5a5; background:#fee2e2;" onerror="this.outerHTML='&lt;span style=&quot;font-size:0.62rem;font-weight:900;color:#1d4ed8;text-decoration:underline;&quot;&gt;Photo ${i + 1}&lt;/span&gt;'"></a>` : "").join("");
+                        const map_ = pl_.gps ? `<a href="${escapeHtml(pl_.gps)}" target="_blank" rel="noopener" style="font-size:0.64rem; font-weight:950; color:#1d4ed8; text-decoration:underline;">GPS Map</a>` : "";
+                        return (thumbs_ || map_) ? `<div style="display:flex; flex-wrap:wrap; gap:6px; justify-content:center; align-items:center; margin-top:6px;">${thumbs_}${map_}</div>` : "";
+                    })()}
                 </div>
             ` : "";
 
@@ -20792,6 +20809,7 @@ const MASTER_SECURE_API_URL = "";        (function () {
                         ${renderRevenueMiniBox(revenueHqLabel(), record.hqName)}
                         ${renderRevenueMiniBox("Category", record.tariffCategory)}
                         ${renderRevenueMiniBox("Mobile No", normalizeMobileDisplayValue(record.mobileNo))}
+                        ${renderRevenueConsumerStatusBox(record.consumerStatus)}
                     </div>
                     ${renderRevenueMobileActionRow(record.mobileNo)}
 
@@ -20811,6 +20829,20 @@ const MASTER_SECURE_API_URL = "";        (function () {
                 </div>
             `;
             resultBox.style.display = "block";
+        }
+
+        function renderRevenueConsumerStatusBox(value) {
+            const v = String(value || "").trim().toUpperCase();
+            const active = v === "ACTIVE", inactive = v === "INACTIVE";
+            const bg = active ? "#dcfce7" : (inactive ? "#fee2e2" : "#f8fafc");
+            const bd = active ? "#22c55e" : (inactive ? "#ef4444" : "#dbeafe");
+            const fg = active ? "#166534" : (inactive ? "#991b1b" : "#1e293b");
+            return `
+                <div style="grid-column:1 / -1; background:${bg}; border:1.5px solid ${bd}; border-radius:11px; padding:6px; min-height:40px; display:flex; align-items:center; justify-content:space-between; gap:8px;">
+                    <div style="font-size:0.56rem; font-weight:950; color:#2563eb; text-transform:uppercase;">Consumer Status</div>
+                    <div style="font-size:0.78rem; font-weight:950; color:${fg}; letter-spacing:0.04em;">${escapeHtml(v || "-")}</div>
+                </div>
+            `;
         }
 
         function renderRevenueMiniBox(label, value) {
@@ -21362,7 +21394,7 @@ const MASTER_SECURE_API_URL = "";        (function () {
                 if (scRevTdDoneThisMonth_(activeDC, currentRevenueRecord.ivrsNo) || scRevTdPendingFor_(activeDC, currentRevenueRecord.ivrsNo)) {
                     if (tdCheck) tdCheck.checked = false;
                     hideRevenueTdBox();
-                    return showToast("Line TD has already been submitted on this IVRS this month", false);
+                    return showToast("Action Taken has already been submitted on this IVRS this month", false);
                 }
                 const alreadyPaid = getRevenuePaidEntries(currentRevenueRecord.ivrsNo).length > 0
                     || !!scFilterUploadedEntryByMaster_(getRevenueUploadedPaidEntryLocal(currentRevenueRecord.ivrsNo), currentRevenueRecord.ivrsNo, activeDC); // PAID DATE RULE
@@ -21394,6 +21426,8 @@ const MASTER_SECURE_API_URL = "";        (function () {
             const remarkInput = document.getElementById("revenue-td-remark");
             revenueTdPhotoDataUrl = "";
             revenueTdPhotoName = "";
+            revenueTdPhotos = [];
+            revenueTdGeo = null;
             if (remarkInput) remarkInput.value = "";
             updateRevenueTdPhotoStatus(false);
         }
@@ -21401,12 +21435,22 @@ const MASTER_SECURE_API_URL = "";        (function () {
         function updateRevenueTdPhotoStatus(captured = false) {
             const status = document.getElementById("revenue-td-photo-status");
             if (!status) return;
-            status.innerText = captured ? "Photo captured" : "Photo pending";
-            status.style.color = captured ? "#15803d" : "#9a3412";
+            const n_ = revenueTdPhotos.length;
+            status.innerText = n_ ? ("Photos: " + n_ + "/3 | GPS captured") : "Photos: 0/3 (at least 1 photo with GPS is required)";
+            status.style.color = n_ ? "#15803d" : "#9a3412";
         }
 
         function openRevenueTdCamera() {
+            if (revenueTdPhotos.length >= 3) return showToast("Maximum 3 photos allowed", false);
             openGpsCameraFlow("revenueTd");
+        }
+
+        function clearRevenueTdPhotos() {
+            revenueTdPhotos = [];
+            revenueTdGeo = null;
+            revenueTdPhotoDataUrl = "";
+            revenueTdPhotoName = "";
+            updateRevenueTdPhotoStatus(false);
         }
 
         function getRevenueTdStorageKey() {
@@ -21741,7 +21785,7 @@ const MASTER_SECURE_API_URL = "";        (function () {
 
             const failed = [];
             let successCount = 0;
-            const tdFirstOutcome_ = {}; // ONE LINE TD PER IVRS: same DC+IVRS ki sirf pehli TD bheji jaati hai
+            const tdFirstOutcome_ = {}; // ONE ACTION TAKEN PER IVRS: same DC+IVRS ki sirf pehli TD bheji jaati hai
             for (const item of queue) {
                 if (item && item.type === "TD") {
                     const tdKey_ = normalizeLookupValue(item.entry?.dcName || "") + "|" + normalizeRevenueIvrs(item.entry?.ivrsNo || "") + "|" + scRevTdItemMonthKey_(item.entry, item.createdAt);
@@ -22299,13 +22343,13 @@ const MASTER_SECURE_API_URL = "";        (function () {
             const submitBtn = document.getElementById("revenue-td-submit-btn");
             const remarkInput = document.getElementById("revenue-td-remark");
             if (!currentRevenueRecord) return showToast("Please search IVRS first", false);
-            if (!revenueTdPhotoDataUrl) return showToast("Please capture the TD photo first", false);
+            if (!revenueTdPhotos.length) return showToast("Please capture at least 1 photo with GPS first", false);
             if (scRevTdDoneThisMonth_(activeDC, currentRevenueRecord.ivrsNo) || scRevTdPendingFor_(activeDC, currentRevenueRecord.ivrsNo)) {
                 hideRevenueTdBox();
                 resetRevenueTdForm();
-                return showToast("Line TD has already been submitted on this IVRS this month", false);
+                return showToast("Action Taken has already been submitted on this IVRS this month", false);
             }
-            if (!(await showCustomConfirmBox("Please Confirm", "Do you want to submit Line TD?"))) return;
+            if (!(await showCustomConfirmBox("Please Confirm", "Do you want to submit Action Taken?"))) return;
 
             const tdEntry = {
                 dcName: activeDC || "",
@@ -22323,7 +22367,10 @@ const MASTER_SECURE_API_URL = "";        (function () {
                 // (DD/MM/YYYY) me dikhni chahiye, backend sync se pehle bhi.
                 tdDate: getCurrentDateDDMMYYYY().replace(/-/g, "/"),
                 tdTime: getCurrentTimeHHMM(),
-                photoName: revenueTdPhotoName || "td-photo.jpg",
+                photoName: (revenueTdPhotos[0] && revenueTdPhotos[0].name) || revenueTdPhotoName || "action-photo.jpg",
+                photoCount: revenueTdPhotos.length,
+                gpsLat: revenueTdGeo ? revenueTdGeo.latitude : "",
+                gpsLng: revenueTdGeo ? revenueTdGeo.longitude : "",
                 photoCaptured: true,
                 remark: String(remarkInput?.value || "").trim()
             };
@@ -22349,9 +22396,16 @@ const MASTER_SECURE_API_URL = "";        (function () {
                 payload.append("arrears", tdEntry.arrears || "");
                 payload.append("net_bill", tdEntry.netBill || "");
                 payload.append("remark", tdEntry.remark || "");
-                payload.append("photo_base64", (await scShrinkDataUrl_(revenueTdPhotoDataUrl || "")) || ""); // sujhav H: chhoti copy
-                payload.append("photo_name", tdEntry.photoName || "line-td-photo.jpg");
+                for (let i_ = 0; i_ < revenueTdPhotos.length; i_++) {
+                    const sfx_ = i_ === 0 ? "" : String(i_ + 1);
+                    const small_ = (await scShrinkDataUrl_(revenueTdPhotos[i_].dataUrl || "", revenueTdPhotos.length > 1 ? 1280 : 1600, revenueTdPhotos.length > 1 ? 0.75 : 0.8)) || "";
+                    payload.append("photo" + sfx_ + "_base64", small_);
+                    payload.append("photo" + sfx_ + "_name", revenueTdPhotos[i_].name || ("action-photo-" + (i_ + 1) + ".jpg"));
+                }
                 payload.append("photo_mime_type", "image/jpeg");
+                payload.append("gps_lat", String(tdEntry.gpsLat || ""));
+                payload.append("gps_lng", String(tdEntry.gpsLng || ""));
+                payload.append("gps_address", String((revenueTdGeo && revenueTdGeo.locationText) || ""));
                 payloadBody = payload.toString();
 
                 tdEntry.tdTime = formatRevenuePaidTime(tdEntry.tdTime);
@@ -22362,14 +22416,14 @@ const MASTER_SECURE_API_URL = "";        (function () {
                 const queuedItem = saveRevenueOfflineItem("TD", tdEntry, payloadBody);
                 syncRevenueQueueItemInBackground(queuedItem);
                 setActionButtonState(submitBtn, "done", "Submit");
-                showToast("Line TD Successfully Submitted", true);
+                showToast("Action Taken Successfully Submitted", true);
             } catch (error) {
                 setActionButtonState(submitBtn, "failed", "Submit");
                 if (!requestReachedServer && payloadBody) {
                     saveRevenueOfflineItem("TD", tdEntry, payloadBody);
-                    showToast("Network is slow. Line TD saved locally, please retry.", false);
+                    showToast("Network is slow. Action Taken saved locally, please retry.", false);
                 } else {
-                    showToast(error?.message || "Line TD submit failed", false);
+                    showToast(error?.message || "Action Taken submit failed", false);
                 }
             } finally {
                 setTimeout(() => setActionButtonState(submitBtn, "idle", "Submit"), 900);
@@ -22493,7 +22547,7 @@ const MASTER_SECURE_API_URL = "";        (function () {
 
             const dcKey = getRevenueCollectionDcKey(activeDC);
             if (!revenueCollectionCsvUrls[dcKey]) {
-                return showToast("Revenue CSV of this DC is not connected yet", false);
+                return showToast("Revenue CSV of this Zone is not connected yet", false);
             }
 
             const searchBtn = document.getElementById("revenue-search-btn");
@@ -22504,7 +22558,7 @@ const MASTER_SECURE_API_URL = "";        (function () {
                 if (!rows.length) {
                     // 2026-10-12 (USER REQUEST): master sheet has only the header (DC has not given data yet)
                     let scNpMsg_ = "Consumer Not Found in CSV";
-                    try { if (await isDcMasterSheetHeaderOnly_(revenueCollectionCsvUrls[dcKey])) scNpMsg_ = "Master data not provided by DC incharge"; } catch (_) {}
+                    try { if (await isDcMasterSheetHeaderOnly_(revenueCollectionCsvUrls[dcKey])) scNpMsg_ = "Master data not provided by Zone incharge"; } catch (_) {}
                     showRevenueSearchMessage(scNpMsg_, false);
                     return showToast(scNpMsg_, false);
                 }
@@ -22696,7 +22750,7 @@ const MASTER_SECURE_API_URL = "";        (function () {
             if (!staffAdminUnlocked) return showToast("Please enter Admin Password first", false);
             const dcName = String(document.getElementById("staff-admin-dc")?.value || "").trim();
             const mobileNo = String(document.getElementById("staff-admin-mobile")?.value || "").replace(/\D/g, "");
-            if (!dcName) return showToast("Please select a DC", false);
+            if (!dcName) return showToast("Please select a Zone", false);
             if (!/^[6-9]\d{9}$/.test(mobileNo)) return showToast("Please enter a valid 10-digit mobile number", false);
             clearStaffAdminResult();
             const button = document.getElementById("staff-admin-search-btn");
@@ -22768,7 +22822,7 @@ const MASTER_SECURE_API_URL = "";        (function () {
         // Naya report/data logic nahi hai; existing PAIDCOUNT function hi reuse hota hai.
         function openRevenuePaidCountSummary() {
             closeHeaderMenu();
-            if (!activeDC) return showToast("Please select a DC first", false);
+            if (!activeDC) return showToast("Please select a Zone first", false);
             activeViewLevel = "DC";
             progressRevenueReportType = "PAIDCOUNT";
             progressPaidCountFilter = "";
@@ -22970,7 +23024,7 @@ const MASTER_SECURE_API_URL = "";        (function () {
         }
 
         async function openRevenueMessageRegistration() {
-            if (!activeDC) return setRevenueMessageAuthStatus("Please select your DC first", false);
+            if (!activeDC) return setRevenueMessageAuthStatus("Please select your Zone first", false);
             showRevenueMessageAuthPanel("REGISTER");
             setRevenueMessageAuthStatus("Loading HQ list...", true);
             const divisionInput = document.getElementById("revenue-message-register-division");
@@ -23005,7 +23059,7 @@ const MASTER_SECURE_API_URL = "";        (function () {
             const confirmPin = String(document.getElementById("revenue-message-register-confirm-pin")?.value || "").trim();
             const remember = !!document.getElementById("revenue-message-register-remember")?.checked;
             const button = document.getElementById("revenue-message-register-btn");
-            if (!division || !dcName) return setRevenueMessageAuthStatus("Division/DC selection is missing", false);
+            if (!division || !dcName) return setRevenueMessageAuthStatus("Division/Zone selection is missing", false);
             if (!role) return setRevenueMessageAuthStatus("Please select a designation", false);
             if (!hqName) return setRevenueMessageAuthStatus("Please select an HQ", false);
             if (staffName.length < 2) return setRevenueMessageAuthStatus("Please enter Full Name", false);
@@ -23577,7 +23631,7 @@ const MASTER_SECURE_API_URL = "";        (function () {
             if (scPendFromRpt_ && !activeDC) {
                 revenuePendingBaseRows = [];
                 if (listBox) listBox.innerHTML = "";
-                if (statusBox) { statusBox.style.display = "block"; statusBox.innerHTML = scPendFromRpt_.level === "CIRCLE" && !scPendFromRpt_.pickDiv ? "Please select Division and DC to view the Pending DO List." : "Please select a DC to view the Pending DO List."; }
+                if (statusBox) { statusBox.style.display = "block"; statusBox.innerHTML = scPendFromRpt_.level === "CIRCLE" && !scPendFromRpt_.pickDiv ? "Please select Division and Zone to view the Pending DO List." : "Please select a Zone to view the Pending DO List."; }
                 return;
             }
             // Baaki reports (Live Progress, HQ/Village, Cash Reconcile) jaisa hi animated
@@ -23777,7 +23831,7 @@ const MASTER_SECURE_API_URL = "";        (function () {
 
         function getRevenuePendingTdText_(tdInfo) {
             if (!tdInfo) return "";
-            return `TD: ${String(tdInfo.date || "-").replace(/\//g, "-")}${tdInfo.time ? " " + tdInfo.time : ""}`;
+            return `ACTION: ${String(tdInfo.date || "-").replace(/\//g, "-")}${tdInfo.time ? " " + tdInfo.time : ""}`;
         }
 
         function applyRevenuePendingTdFilter_(rows) {
@@ -23898,7 +23952,7 @@ const MASTER_SECURE_API_URL = "";        (function () {
             // poora hai lekin fir bhi Pending zyada hai to IVRS format/matching me
             // dikkat hai.
             const diagLine = `<div style="font-size:0.66rem; color:#64748b; margin-top:4px;">Diagnostic - Canonical Master: ${revenuePendingDiag.masterRows} | Cash List Paid (current month): ${revenuePendingDiag.uploadedFetched} | Paid-by-Staff: not used</div>`;
-            statusBox.innerHTML = `${incompleteWarning}Pending Consumer: <strong>${rows.length}</strong>${rows.some((r) => r._part) ? ` (incl. ${rows.filter((r) => r._part).length} part-paid, balance amount pending)` : ""} | HQ: ${escapeHtml(hqValue || "ALL")} | Village: ${escapeHtml(villageValue || "ALL")} | Category: ${escapeHtml(categoryValue || "ALL")} | Net Bill Slab: ${escapeHtml(slabValue || "ALL")} | Type: ${escapeHtml(govtLabel)} | TD Filter: ${escapeHtml(tdLabel_)} | IVRS: ${escapeHtml(ivrsSearch || "ALL")}<div style="font-size:0.72rem; font-weight:950; color:#dc2626; margin-top:4px;">Line TD done (in this list): ${tdDoneCount_} | Pending (No Action): ${rows.length - tdDoneCount_}</div>${diagLine}`;
+            statusBox.innerHTML = `${incompleteWarning}Pending Consumer: <strong>${rows.length}</strong>${rows.some((r) => r._part) ? ` (incl. ${rows.filter((r) => r._part).length} part-paid, balance amount pending)` : ""} | HQ: ${escapeHtml(hqValue || "ALL")} | Village: ${escapeHtml(villageValue || "ALL")} | Category: ${escapeHtml(categoryValue || "ALL")} | Net Bill Slab: ${escapeHtml(slabValue || "ALL")} | Type: ${escapeHtml(govtLabel)} | Action Filter: ${escapeHtml(tdLabel_)} | IVRS: ${escapeHtml(ivrsSearch || "ALL")}<div style="font-size:0.72rem; font-weight:950; color:#dc2626; margin-top:4px;">Action Taken done (in this list): ${tdDoneCount_} | Pending (No Action): ${rows.length - tdDoneCount_}</div>${diagLine}`;
             listBox.innerHTML = rows.length ? `
                 <div style="display:flex; gap:10px; width:100%; margin:0 auto;">
                     <button id="revenue-pending-pdf-btn" onclick="downloadRevenuePendingList('PDF')" style="flex:1; height:44px; border:none; border-radius:14px; background:#ef4444; color:#ffffff; font-size:0.78rem; font-weight:950;">PDF</button>
@@ -23912,7 +23966,7 @@ const MASTER_SECURE_API_URL = "";        (function () {
         }
 
         function getRevenuePendingExportHeaders() {
-            return ["S.NO", "IVRS NO", "CONSUMER NAME", "FATHER NAME", revenueVillageLabelUpper(), revenueHqLabelUpper(), "TARRIF CATEGORY", "GOVT/NON GOVT", "MOBILE NO", "ARREARS", "NET BILL", "PAID (CASH LIST)", "BALANCE AMOUNT", "TD DATE / TIME"];
+            return ["S.NO", "IVRS NO", "CONSUMER NAME", "FATHER NAME", revenueVillageLabelUpper(), revenueHqLabelUpper(), "TARRIF CATEGORY", "GOVT/NON GOVT", "MOBILE NO", "ARREARS", "NET BILL", "PAID (CASH LIST)", "BALANCE AMOUNT", "ACTION DATE / TIME"];
         }
 
         function getRevenuePendingExportRows(rows) {
@@ -24277,7 +24331,7 @@ const MASTER_SECURE_API_URL = "";        (function () {
             const lockBox = document.getElementById("revenue-admin-lock-box");
             const uploadPanel = document.getElementById("revenue-paid-upload-panel");
             const passwordInput = document.getElementById("revenue-admin-password");
-            if (dcLabel) dcLabel.innerText = `DC: ${activeDC || "-"}`;
+            if (dcLabel) dcLabel.innerText = `ZONE: ${activeDC || "-"}`;
             if (passwordInput) passwordInput.value = "";
             if (revenuePaidUploadUnlocked) {
                 if (lockBox) lockBox.style.display = "none";
@@ -25474,7 +25528,7 @@ const MASTER_SECURE_API_URL = "";        (function () {
             checkRevenueUploadFreshness();
         }
 
-        // ISOLATED ADDITION (2026-09-24, USER REQUEST): "DC match check" - Cash List
+        // ISOLATED ADDITION (2026-09-24, USER REQUEST): "Zone match check" - Cash List
         // (NORMAL / AG) file sahi DC ki hai ya nahi. Chuni hui DC ka master data na ho
         // (csvUrl khaali / load fail) to check skip - upload pehle jaisa chalta hai.
         // Kam match hone par, jin DC ka master data pehle se app me load hai unse
@@ -25486,7 +25540,7 @@ const MASTER_SECURE_API_URL = "";        (function () {
             const masterSet = new Set(getRevenueMasterRowsForDc(dc).map((r) => normalizeRevenueIvrs(r.ivrsNo)).filter(Boolean));
             if (masterSet.size < 50) return; // master data nahi / bahut kam - check nahi kar sakte
             // SPEED PHASE 2: file galat DC ki lage tabhi (bahut kam) baaki DC ke master
-            // laate hain taaki "shayad X DC ki hai" guess pehle jaisa hi bane.
+            // laate hain taaki "shayad X Zone ki hai" guess pehle jaisa hi bane.
             const scQuickMismatch = [normalRows, agRows].some((rows) => {
                 const list = Array.from(new Set((rows || []).map((r) => normalizeRevenueIvrs(r.ivrsNo)).filter(Boolean)));
                 if (list.length < 5) return false;
@@ -25510,8 +25564,8 @@ const MASTER_SECURE_API_URL = "";        (function () {
                     const m = ivrsList.filter((ivrs) => oSet.has(ivrs)).length;
                     if (m > best) { best = m; guess = o; }
                 });
-                const guessText = guess && best / ivrsList.length >= 0.5 ? ` This file seems to belong to DC ${guess}.` : "";
-                const err = new Error(`WRONG DC: ${label} Cash List does not seem to belong to ${dc} - only ${matched} (${pct}%) of ${ivrsList.length} IVRS in the file were found in the master of ${dc}.${guessText} Upload was stopped, no data was sent. Please select the correct DC and upload again.`);
+                const guessText = guess && best / ivrsList.length >= 0.5 ? ` This file seems to belong to Zone ${guess}.` : "";
+                const err = new Error(`WRONG Zone: ${label} Cash List does not seem to belong to ${dc} - only ${matched} (${pct}%) of ${ivrsList.length} IVRS in the file were found in the master of ${dc}.${guessText} Upload was stopped, no data was sent. Please select the correct Zone and upload again.`);
                 err.isExplicitBackendError = true;
                 throw err;
             };
@@ -25530,7 +25584,7 @@ const MASTER_SECURE_API_URL = "";        (function () {
         // upload_scope=DIVISION + Division password (backend check). Us din DC se
         // dobara upload backend rok deta hai. DC wala alag upload pehle jaisa hi hai.
         // DC pehchan: NORMAL - DC master IVRS se (na mile to IVRS ke pehle 4 ank
-        // se, jo us file me baaki rows se seekhe gaye); AG - "LOCATION (DC)" block.
+        // se, jo us file me baaki rows se seekhe gaye); AG - "LOCATION (ZONE)" block.
         // =====================================================================
         let divisionPaidUploadPassword_ = "";
         let divisionPaidUploadInProgress_ = false;
@@ -25603,7 +25657,7 @@ const MASTER_SECURE_API_URL = "";        (function () {
         function scDivRenderLastOnly_(dcs) {
             const box = document.getElementById("division-paid-upload-table");
             if (!box) return;
-            box.innerHTML = `<div style="display:grid; grid-template-columns:1.2fr 1.6fr; gap:4px; font-size:0.62rem; font-weight:950; color:#14532d; border-bottom:1.5px solid #bbf7d0; padding-bottom:4px;"><div>DC</div><div>LAST UPLOAD</div></div>` +
+            box.innerHTML = `<div style="display:grid; grid-template-columns:1.2fr 1.6fr; gap:4px; font-size:0.62rem; font-weight:950; color:#14532d; border-bottom:1.5px solid #bbf7d0; padding-bottom:4px;"><div>ZONE</div><div>LAST UPLOAD</div></div>` +
                 dcs.map((dc) => { const ms = Number(scDivLastUp_[normalizeDcName(dc)] || 0); return `<div style="display:grid; grid-template-columns:1.2fr 1.6fr; gap:4px; font-size:0.64rem; font-weight:850; color:#0f172a; padding:4px 0; border-bottom:1px solid #f1f5f9;"><div data-mwarn="${escapeHtml(dc)}">${escapeHtml(dc)}</div><div style="color:${ms ? "#0f172a" : "#b91c1c"};">${ms ? `${scBriefDateOf_(ms)} ${scBriefHm_(ms)}` : "Never"}</div></div>`; }).join("");
             scDivMarkEmptyMasters_(dcs);
         }
@@ -25612,7 +25666,7 @@ const MASTER_SECURE_API_URL = "";        (function () {
             const dcs = getDivisionDcNames(activeDiv || "").map(normalizeDcName);
             if (!dcs.length) return;
             const box = document.getElementById("division-paid-upload-table");
-            if (box) box.innerHTML = `<div style="font-size:0.66rem; font-weight:850; color:#64748b; text-align:center; padding:6px;">Checking the last upload of each DC...</div>`;
+            if (box) box.innerHTML = `<div style="font-size:0.66rem; font-weight:850; color:#64748b; text-align:center; padding:6px;">Checking the last upload of each Zone...</div>`;
             await scDivLoadLastUploads_(dcs, true);
             if (scDivUploadCtx_ || divisionPaidUploadInProgress_) return;
             scDivRenderLastOnly_(dcs);
@@ -25622,7 +25676,7 @@ const MASTER_SECURE_API_URL = "";        (function () {
             if (!box) return;
             const colors = { WAITING: "#64748b", UPLOADING: "#b45309", DONE: "#15803d", PENDING: "#b45309", FAILED: "#b91c1c", SKIPPED: "#64748b" };
             const busy = divisionPaidUploadInProgress_;
-            box.innerHTML = `<div style="display:grid; grid-template-columns:1.4fr 0.8fr 0.7fr 1.3fr; gap:4px; font-size:0.62rem; font-weight:950; color:#14532d; border-bottom:1.5px solid #bbf7d0; padding-bottom:4px;"><div>DC</div><div>NORMAL</div><div>AG</div><div>STATUS</div></div>` +
+            box.innerHTML = `<div style="display:grid; grid-template-columns:1.4fr 0.8fr 0.7fr 1.3fr; gap:4px; font-size:0.62rem; font-weight:950; color:#14532d; border-bottom:1.5px solid #bbf7d0; padding-bottom:4px;"><div>ZONE</div><div>NORMAL</div><div>AG</div><div>STATUS</div></div>` +
                 plan.map((p, i) => {
                     const canRetry = (p.status === "FAILED" || p.status === "PENDING") && !busy;
                     const retryBtn = canRetry ? `<button onclick="scDivRetryDc_(${i})" style="display:block; margin-top:4px; border:none; border-radius:9px; background:#dc2626; color:#fff; font-size:0.62rem; font-weight:950; padding:5px 8px;">🔄 Try Again</button>` : "";
@@ -25635,7 +25689,7 @@ const MASTER_SECURE_API_URL = "";        (function () {
             const done = plan.filter((p) => p.status === "DONE").length;
             const failed = plan.filter((p) => p.status === "FAILED").length;
             const pend = plan.filter((p) => p.status === "PENDING").length;
-            return { ok: !failed, failed, html: `Cash list of ${done} DCs uploaded.${failed ? ` ${failed} DC FAILED - press "Try Again" next to them.` : ""}${pend ? ` ${pend} DC confirmation pending.` : ""}${ctx.note || ""}` };
+            return { ok: !failed, failed, html: `Cash list of ${done} Zones uploaded.${failed ? ` ${failed} DC FAILED - press "Try Again" next to them.` : ""}${pend ? ` ${pend} DC confirmation pending.` : ""}${ctx.note || ""}` };
         }
         // Ek DC ka upload (Division file se bani rows) - pehle loop ke andar tha, ab retry bhi isi se.
         async function scDivUploadOne_(p, ctx) {
@@ -25861,10 +25915,10 @@ const MASTER_SECURE_API_URL = "";        (function () {
             const box = document.getElementById("divmaster-state");
             if (!box) return;
             const dcs = getDivisionDcNames("DIVISION " + scDivMasterKey_()).map(normalizeDcName);
-            if (!dcs.length) { box.innerHTML = `<div style="font-size:0.66rem; font-weight:850; color:#475569;">Select a Division to see the status of its DC.</div>`; return; }
+            if (!dcs.length) { box.innerHTML = `<div style="font-size:0.66rem; font-weight:850; color:#475569;">Select a Division to see the status of its Zone.</div>`; return; }
             box.innerHTML = `<div style="font-size:0.66rem; font-weight:850; color:#475569;">Loading status...</div>`;
             const okNet = await scDivMasterRefresh_().catch(() => false);
-            const head = `<div style="display:grid; grid-template-columns:1.2fr 0.9fr 0.7fr 1.3fr; gap:4px; font-size:0.6rem; font-weight:950; color:#312e81; border-bottom:1.5px solid #c7d2fe; padding-bottom:4px;"><div>DC</div><div>SOURCE</div><div style="text-align:right;">ROWS</div><div>LAST UPLOAD</div></div>`;
+            const head = `<div style="display:grid; grid-template-columns:1.2fr 0.9fr 0.7fr 1.3fr; gap:4px; font-size:0.6rem; font-weight:950; color:#312e81; border-bottom:1.5px solid #c7d2fe; padding-bottom:4px;"><div>ZONE</div><div>SOURCE</div><div style="text-align:right;">ROWS</div><div>LAST UPLOAD</div></div>`;
             const rows = dcs.map((dc) => {
                 const m = scDivMasterMeta_[dc];
                 const up = m && m.state === "UPLOADED";
@@ -25886,11 +25940,11 @@ const MASTER_SECURE_API_URL = "";        (function () {
         // UPDATE 127 (2026-10-29, USER REQUEST): galat data (jaise HQ NAME me HQ ki jagah EZ0220... jaisa consumer/service number) upload se PEHLE warning.
         // Upload rokta nahi, sirf saaf dikhata hai + upload par extra confirm.
         function scDivMasterBadRows_(rows) {
-            const hqIdx = SC_DIVMASTER_COLS_.findIndex((c) => c.name === "HQ NAME");
+            const hqIdx = SC_DIVMASTER_COLS_.findIndex((c) => c.name === "FEEDER NAME");
             const bad = [];
             (rows || []).forEach((r) => {
                 const hq = String(r[hqIdx] ?? "").trim();
-                if (hq && /\d{6,}/.test(hq)) bad.push({ iv: String(r[0] ?? ""), village: String(r[SC_DIVMASTER_COLS_.findIndex((c) => c.name === "VILLAGE")] ?? ""), hq });
+                if (hq && /\d{6,}/.test(hq)) bad.push({ iv: String(r[0] ?? ""), village: String(r[SC_DIVMASTER_COLS_.findIndex((c) => c.name === "GROUP")] ?? ""), hq });
             });
             return bad;
         }
@@ -25965,7 +26019,7 @@ const MASTER_SECURE_API_URL = "";        (function () {
                 if (!ping.ready) throw new Error("Division Master sheet is not set up yet. Please run DVM_setup once in the backend.");
                 setDivMasterStatus_("Reading the file...", true);
                 const parsed = scDivMasterReadFile_(await file.arrayBuffer());
-                setDivMasterStatus_(`Reading DC masters of ${escapeHtml(division)}...`, true);
+                setDivMasterStatus_(`Reading Zone masters of ${escapeHtml(division)}...`, true);
                 await ensureRevenueCategoryMasterDataLoaded(divisionDcs);
                 const ivrsToDc = {};
                 divisionDcs.forEach((dc) => {
@@ -26038,10 +26092,10 @@ const MASTER_SECURE_API_URL = "";        (function () {
                 if (!parsed.rows.length) {
                     setDivMasterStatus_("The file has no data rows.", false);
                 } else if (!withRows) {
-                    setDivMasterStatus_("No row could be matched to any DC of this Division. Please check that this is the correct Division file.", false);
+                    setDivMasterStatus_("No row could be matched to any Zone of this Division. Please check that this is the correct Division file.", false);
                 } else {
                     const badN_ = (scDivMasterCtx_.badHq || []).length;
-                    setDivMasterStatus_(badN_ ? `File checked: ${parsed.rows.length} rows. WARNING: ${badN_} rows have wrong HQ NAME (see below). Correct the file first, or upload only if you accept this.` : `File checked: ${parsed.rows.length} rows, ${withRows} DC will be replaced. Please check the table, then press UPLOAD.`, !badN_);
+                    setDivMasterStatus_(badN_ ? `File checked: ${parsed.rows.length} rows. WARNING: ${badN_} rows have wrong HQ NAME (see below). Correct the file first, or upload only if you accept this.` : `File checked: ${parsed.rows.length} rows, ${withRows} Zone will be replaced. Please check the table, then press UPLOAD.`, !badN_);
                     if (upBtn) upBtn.style.display = "block";
                 }
             } catch (error) {
@@ -26060,7 +26114,7 @@ const MASTER_SECURE_API_URL = "";        (function () {
             if (!ctx) return setDivMasterPreview_("");
             const colr = { WAITING: "#475569", UPLOADING: "#1d4ed8", DONE: "#15803d", FAILED: "#b91c1c", KEPT: "#b45309" };
             const grid = "grid-template-columns:1.25fr 0.6fr 0.6fr 1.45fr;";
-            const head = `<div style="display:grid; ${grid} gap:4px; font-size:0.6rem; font-weight:950; color:#312e81; border-bottom:1.5px solid #c7d2fe; padding-bottom:4px;"><div>DC</div><div style="text-align:right;">FILE</div><div style="text-align:right;">NOW</div><div>STATUS</div></div>`;
+            const head = `<div style="display:grid; ${grid} gap:4px; font-size:0.6rem; font-weight:950; color:#312e81; border-bottom:1.5px solid #c7d2fe; padding-bottom:4px;"><div>ZONE</div><div style="text-align:right;">FILE</div><div style="text-align:right;">NOW</div><div>STATUS</div></div>`;
             const rows = ctx.plan.map((p) => {
                 const status = p.status === "WAITING" && !p.rows.length ? "KEPT" : p.status;
                 const text = p.text || (status === "KEPT" ? "No rows in file - old data kept" : (status === "WAITING" ? "Will be replaced" : status));
@@ -26069,7 +26123,7 @@ const MASTER_SECURE_API_URL = "";        (function () {
             }).join("");
             const un = ctx.unassigned.length;
             const notes = [
-                un ? `<div style="font-size:0.62rem; font-weight:950; color:#b45309; margin-top:6px;">${un} rows could not be assigned to a DC${ctx.wrongDivision ? ` (${ctx.wrongDivision} belong to another Division)` : ""}${ctx.invalidCount ? ` (${ctx.invalidCount} with invalid IVRS)` : ""} - they will be saved in the UNASSIGNED tab, not in any DC.</div>` : "",
+                un ? `<div style="font-size:0.62rem; font-weight:950; color:#b45309; margin-top:6px;">${un} rows could not be assigned to a Zone${ctx.wrongDivision ? ` (${ctx.wrongDivision} belong to another Division)` : ""}${ctx.invalidCount ? ` (${ctx.invalidCount} with invalid IVRS)` : ""} - they will be saved in the UNASSIGNED tab, not in any Zone.</div>` : "",
                 ctx.dupCount ? `<div style="font-size:0.62rem; font-weight:950; color:#b45309; margin-top:4px;">${ctx.dupCount} duplicate IVRS rows found in the file.</div>` : "",
                 ctx.scDcConflict ? `<div style="font-size:0.62rem; font-weight:950; color:#b45309; margin-top:4px;">${ctx.scDcConflict} rows: DC NAME in the file differs from the IVRS starting-digits list (file DC NAME is used).</div>` : "",
                 scDivMasterBadHtml_(ctx.badHq)
@@ -26152,7 +26206,7 @@ const MASTER_SECURE_API_URL = "";        (function () {
             const todo = ctx.plan.filter((p) => p.rows.length);
             if (!todo.length) return showToast("Nothing to upload", false);
             const badWarn_ = (ctx.badHq || []).length ? `\n\nWARNING: ${ctx.badHq.length} rows have a number/code in HQ NAME instead of an HQ name.` : "";
-            if (!window.confirm(`Replace the master of ${todo.length} DC of ${ctx.division} with this file?\n\nThe old data of each DC is kept in its BK- tab.${badWarn_}`)) return;
+            if (!window.confirm(`Replace the master of ${todo.length} Zone of ${ctx.division} with this file?\n\nThe old data of each Zone is kept in its BK- tab.${badWarn_}`)) return;
             divisionMasterBusy_ = true;
             const btn = document.getElementById("divmaster-upload-btn");
             const checkBtn = document.getElementById("divmaster-check-btn");
@@ -26170,9 +26224,9 @@ const MASTER_SECURE_API_URL = "";        (function () {
                 const done = todo.filter((p) => p.status === "DONE").length;
                 const failed = todo.filter((p) => p.status === "FAILED").length;
                 setDivMasterStatus_(failed
-                    ? `${done} DC uploaded, ${failed} FAILED - press "Try Again" in the table for the failed DC.`
-                    : `Done. ${done} DC now use the Division Master.`, !failed);
-                showToast(failed ? `${failed} DC failed - press Try Again` : "Division Master uploaded", !failed);
+                    ? `${done} Zone uploaded, ${failed} FAILED - press "Try Again" in the table for the failed Zone.`
+                    : `Done. ${done} Zone now use the Division Master.`, !failed);
+                showToast(failed ? `${failed} Zone failed - press Try Again` : "Division Master uploaded", !failed);
                 scDivMasterShowState_();
             } catch (error) {
                 if (/password/i.test(error?.message || "")) divisionMasterPassword_ = "";
@@ -26218,7 +26272,7 @@ const MASTER_SECURE_API_URL = "";        (function () {
             if (!dcs.length) return showToast("Please select the Division first", false);
             divisionMasterBusy_ = true;
             if (btn) { btn.disabled = true; btn.textContent = "CHECKING... PLEASE WAIT"; }
-            box.innerHTML = `<div style="font-size:0.7rem; font-weight:900; color:#475569;">Reading DC masters...</div>`;
+            box.innerHTML = `<div style="font-size:0.7rem; font-weight:900; color:#475569;">Reading Zone masters...</div>`;
             try {
                 await scDivMasterRefresh_().catch(() => false);
                 await ensureRevenueCategoryMasterDataLoaded(dcs);
@@ -26275,7 +26329,7 @@ const MASTER_SECURE_API_URL = "";        (function () {
             if (btn) { btn.disabled = true; btn.textContent = "UPLOADING... PLEASE WAIT"; }
             const startedAt = new Date().toISOString();
             try {
-                setDivisionPaidUploadStatus_("Reading files and loading DC masters...", true);
+                setDivisionPaidUploadStatus_("Reading files and loading Zone masters...", true);
                 await ensureRevenueCategoryMasterDataLoaded(divisionDcs);
                 const ivrsToDc = {};
                 divisionDcs.forEach((dc) => {
@@ -26406,9 +26460,9 @@ const MASTER_SECURE_API_URL = "";        (function () {
                 await scDivLoadLastUploads_(divisionDcs, true); // 30/09 har DC ki aakhri upload
                 renderDivisionPaidUploadTable_(plan);
                 const note = ((normalUnassigned || agUnassigned)
-                    ? `<br>⚠️ Not matched with any DC (will not be uploaded): NORMAL ${normalUnassigned}, AG ${agUnassigned}`
-                    : "") + (scAgSkippedTotal ? `<br>ℹ️ ${scAgSkippedTotal} consumers of the AG file were also in the NORMAL file - skipped from AG (they will go only once)` : "") + (scForeignAgTotal ? `<br>🧹 Wrong AG rows of ${scForeignAgTotal} consumers of another DC will be removed (they exist in the actual DC)` : "");
-                setDivisionPaidUploadStatus_(`Files read. Now upload of each DC is running one by one (same as DC upload)...${note}`, true);
+                    ? `<br>⚠️ Not matched with any Zone (will not be uploaded): NORMAL ${normalUnassigned}, AG ${agUnassigned}`
+                    : "") + (scAgSkippedTotal ? `<br>ℹ️ ${scAgSkippedTotal} consumers of the AG file were also in the NORMAL file - skipped from AG (they will go only once)` : "") + (scForeignAgTotal ? `<br>🧹 Wrong AG rows of ${scForeignAgTotal} consumers of another Zone will be removed (they exist in the actual Zone)` : "");
+                setDivisionPaidUploadStatus_(`Files read. Now upload of each Zone is running one by one (same as Zone upload)...${note}`, true);
 
                 const ctx = { plan, division, startedAt, note, agFileSelected: !!agFile };
                 scDivUploadCtx_ = ctx;
@@ -26421,7 +26475,7 @@ const MASTER_SECURE_API_URL = "";        (function () {
                 const sm = scDivSummaryText_(ctx);
                 const failed = sm.failed;
                 setDivisionPaidUploadStatus_(sm.html, sm.ok);
-                showToast(failed ? "Upload of some DCs failed - press Try Again next to them" : "Division cash list uploaded", !failed);
+                showToast(failed ? "Upload of some Zones failed - press Try Again next to them" : "Division cash list uploaded", !failed);
                 try { checkRevenueUploadFreshness(); } catch (_) {}
             } catch (error) {
                 if (/password/i.test(error?.message || "")) divisionPaidUploadPassword_ = "";
@@ -26465,7 +26519,7 @@ const MASTER_SECURE_API_URL = "";        (function () {
                 setRevenuePaidUploadStatus("Checking...", true, true);
                 const divMark = await getDivisionUploadMarkForDc_(activeDC || "");
                 if (divMark && divMark.marked_today) {
-                    const msg = `Cash list has been uploaded by ${divMark.division} Division (${divMark.date} ${divMark.time}). There is no need to upload again from DC today.`;
+                    const msg = `Cash list has been uploaded by ${divMark.division} Division (${divMark.date} ${divMark.time}). There is no need to upload again from Zone today.`;
                     setRevenuePaidUploadStatus(msg, false, true);
                     showToast(msg, false);
                     return;
@@ -27310,8 +27364,8 @@ const MASTER_SECURE_API_URL = "";        (function () {
                                 <th style="border:1px solid #93c5fd; padding:4px; word-break:break-word;">HQ Name</th>
                                 <th style="border:1px solid #93c5fd; padding:4px; word-break:break-word;">No of Consumer Paid</th>
                                 <th style="border:1px solid #93c5fd; padding:4px; word-break:break-word;">TOTAL AMT (LAKH)</th>
-                                <th style="border:1px solid #93c5fd; padding:4px; word-break:break-word;">No of Line TD</th>
-                                <th style="border:1px solid #93c5fd; padding:4px; word-break:break-word;">TD AMT (LAKH)</th>
+                                <th style="border:1px solid #93c5fd; padding:4px; word-break:break-word;">No of Action Taken</th>
+                                <th style="border:1px solid #93c5fd; padding:4px; word-break:break-word;">ACTION AMT (LAKH)</th>
                             </tr>
                         </thead>
                         <tbody>${bodyRows}</tbody>
@@ -27340,8 +27394,29 @@ const MASTER_SECURE_API_URL = "";        (function () {
             return renderRevenueSummaryTable(rows);
         }
 
+        // ACTION TAKEN photos: PHOTO LINK cell has lines "PHOTO 1: url", "PHOTO 2: url", "PHOTO 3: url", "GPS: map url"
+        function scTdPhotoLinks_(raw) {
+            const out = { p: ["", "", ""], gps: "" };
+            const text = String(raw || "");
+            let loose = 0;
+            text.split(/\r?\n/).forEach((ln) => {
+                const t = ln.trim();
+                if (!t) return;
+                let m = t.match(/^PHOTO\s*(\d)\s*:\s*(https?:\/\/\S+)/i);
+                if (m) { const k = Number(m[1]) - 1; if (k >= 0 && k < 3) out.p[k] = m[2]; return; }
+                m = t.match(/^GPS\s*:\s*(https?:\/\/\S+)/i);
+                if (m) { out.gps = m[1]; return; }
+                m = t.match(/^(https?:\/\/\S+)/i);
+                if (m && loose < 3) { out.p[loose++] = m[1]; }
+            });
+            return out;
+        }
+        function scTdDriveThumb_(url) {
+            const m = String(url || "").match(/\/d\/([\w-]+)/) || String(url || "").match(/[?&]id=([\w-]+)/);
+            return m ? `https://drive.google.com/thumbnail?id=${m[1]}&sz=w240` : "";
+        }
         function getRevenueReportHeaders() {
-            return ["S.NO", "TYPE", "IVRS NO", "CONSUMER NAME", "FATHER NAME", revenueVillageLabelUpper(), revenueHqLabelUpper(), "TARRIF CATEGORY", "MOBILE NO", "ARREARS", "NET BILL", "PAID DATE", "PAID TIME", "PAID AMOUNT", "TD DATE", "TD TIME", "TD AMOUNT", "TD REMARK"];
+            return ["S.NO", "TYPE", "IVRS NO", "CONSUMER NAME", "FATHER NAME", revenueVillageLabelUpper(), revenueHqLabelUpper(), "TARRIF CATEGORY", "MOBILE NO", "ARREARS", "NET BILL", "PAID DATE", "PAID TIME", "PAID AMOUNT", "ACTION DATE", "ACTION TIME", "ACTION AMOUNT", "ACTION REMARK", "PHOTO 1", "PHOTO 2", "PHOTO 3", "GPS MAP"];
         }
 
         // LINE TD rows: show NGB cash-list payment (not staff "Paid By Staff" entries) in PAID DATE / PAID AMOUNT.
@@ -27393,8 +27468,8 @@ const MASTER_SECURE_API_URL = "";        (function () {
         }
 
         function getRevenueReportRows(rows) {
-            return rows.map((row, index) => [
-                index + 1, row.reportType === "TD" ? "LINE TD" : "PAID",
+            return rows.map((row, index) => { const pl_ = row.reportType === "TD" ? scTdPhotoLinks_(row.photoLink) : { p: ["", "", ""], gps: "" }; return [
+                index + 1, row.reportType === "TD" ? "ACTION TAKEN" : "PAID",
                 row.ivrsNo,
                 row.consumerName,
                 row.fatherName,
@@ -27410,8 +27485,9 @@ const MASTER_SECURE_API_URL = "";        (function () {
                 row.reportType === "TD" ? row.tdDate : "",
                 row.reportType === "TD" ? formatRevenuePaidTime(row.tdTime) : "",
                 row.reportType === "TD" ? getRevenueTdAmount(row) : "",
-                row.reportType === "TD" ? (row.remark || "") : ""
-            ]);
+                row.reportType === "TD" ? (row.remark || "") : "",
+                pl_.p[0], pl_.p[1], pl_.p[2], pl_.gps
+            ]; });
         }
 
         let revenueLiveProgressToken = 0;
@@ -27443,7 +27519,7 @@ const MASTER_SECURE_API_URL = "";        (function () {
             else if (activeDiv) activeViewLevel = "DIVISION";
             else activeViewLevel = "CIRCLE";
             const dcLabelBox = document.getElementById("revenue-live-dc-label");
-            if (dcLabelBox) dcLabelBox.innerText = activeDC ? `DC: ${activeDC}` : getRevenueReportScopeLabel();
+            if (dcLabelBox) dcLabelBox.innerText = activeDC ? `ZONE: ${activeDC}` : getRevenueReportScopeLabel();
             // syncRevenueLiveEntriesFromSheet/syncRevenueTdEntriesFromSheet ab khud
             // ek shared 60-second cache rakhte hain (Cash Reconcile/Pending DO List
             // jaisi kisi bhi report ne pehle hi sync kiya ho to bhi). Yahan check kar
@@ -27516,14 +27592,14 @@ const MASTER_SECURE_API_URL = "";        (function () {
                 <div style="display:grid; grid-template-columns: 1fr 1fr 1fr; gap:8px; width:100%; margin:0 auto 8px;">
                     <div style="background:#f0fdfa; border-radius:12px; padding:8px 4px; text-align:center;"><div style="font-size:0.54rem; font-weight:850; color:#0e7490; text-transform:uppercase;">Total Entries</div><div style="font-size:0.95rem; font-weight:950; color:#0e7490; margin-top:2px;">${totalEntries}</div></div>
                     <div style="background:#ecfdf5; border-radius:12px; padding:8px 4px; text-align:center;"><div style="font-size:0.54rem; font-weight:850; color:#166534; text-transform:uppercase;">Paid</div><div style="font-size:0.95rem; font-weight:950; color:#166534; margin-top:2px;">${totals.paidCount}</div></div>
-                    <div style="background:#fff1f2; border-radius:12px; padding:8px 4px; text-align:center;"><div style="font-size:0.54rem; font-weight:850; color:#9f1239; text-transform:uppercase;">Line TD</div><div style="font-size:0.95rem; font-weight:950; color:#9f1239; margin-top:2px;">${totals.tdCount}</div></div>
+                    <div style="background:#fff1f2; border-radius:12px; padding:8px 4px; text-align:center;"><div style="font-size:0.54rem; font-weight:850; color:#9f1239; text-transform:uppercase;">Action Taken</div><div style="font-size:0.95rem; font-weight:950; color:#9f1239; margin-top:2px;">${totals.tdCount}</div></div>
                 </div>
                 <div style="display:grid; grid-template-columns: 1fr 1fr 1fr; gap:8px; width:100%; margin:0 auto 10px;">
                     <div style="background:#f0fdfa; border-radius:12px; padding:8px 4px; text-align:center;"><div style="font-size:0.54rem; font-weight:850; color:#0e7490; text-transform:uppercase;">Total Amt</div><div style="font-size:0.85rem; font-weight:950; color:#0e7490; margin-top:2px;">${formatProgressReportDisplayAmount(totalAmount)}</div></div>
                     <div style="background:#ecfdf5; border-radius:12px; padding:8px 4px; text-align:center;"><div style="font-size:0.54rem; font-weight:850; color:#166534; text-transform:uppercase;">Paid Amt</div><div style="font-size:0.85rem; font-weight:950; color:#166534; margin-top:2px;">${formatProgressReportDisplayAmount(totals.paidAmount)}</div></div>
-                    <div style="background:#fff1f2; border-radius:12px; padding:8px 4px; text-align:center;"><div style="font-size:0.54rem; font-weight:850; color:#9f1239; text-transform:uppercase;">TD Amt</div><div style="font-size:0.85rem; font-weight:950; color:#9f1239; margin-top:2px;">${formatProgressReportDisplayAmount(totals.tdAmount)}</div></div>
+                    <div style="background:#fff1f2; border-radius:12px; padding:8px 4px; text-align:center;"><div style="font-size:0.54rem; font-weight:850; color:#9f1239; text-transform:uppercase;">Action Amt</div><div style="font-size:0.85rem; font-weight:950; color:#9f1239; margin-top:2px;">${formatProgressReportDisplayAmount(totals.tdAmount)}</div></div>
                 </div>
-                <div class="summary-wrapper"><div class="summary-table-header" style="grid-template-columns: 1.15fr 0.75fr 0.95fr 0.75fr 0.95fr;"><div>${colLabel}</div><div>PAID</div><div>PAID AMT</div><div>LINE TD</div><div>TD AMT</div></div>`;
+                <div class="summary-wrapper"><div class="summary-table-header" style="grid-template-columns: 1.15fr 0.75fr 0.95fr 0.75fr 0.95fr;"><div>${colLabel}</div><div>PAID</div><div>PAID AMT</div><div>ACTION TAKEN</div><div>ACTION AMT</div></div>`;
             if (!rows.length) {
                 html += `${scEmptyState_(`No revenue entry for today's date.`)}`;
             } else {
@@ -27532,12 +27608,12 @@ const MASTER_SECURE_API_URL = "";        (function () {
                     html += `<div class="summary-table-row${rowClass}" style="grid-template-columns: 1.15fr 0.75fr 0.95fr 0.75fr 0.95fr;"><div>${row.name}</div><div>${row.paidCount}</div><div class="text-emerald-700 font-black">${formatProgressReportDisplayAmount(row.paidAmount)}</div><div>${row.tdCount}</div><div class="text-rose-700 font-black">${formatProgressReportDisplayAmount(row.tdAmount)}</div></div>`;
                 });
             }
-            html += `</div><div class="summary-footer"><div class="font-black text-slate-800 text-center">GRAND TOTAL (Today)</div><div class="mt-2 grid grid-cols-2 gap-2 text-center text-[11px] font-black"><div class="rounded-xl bg-emerald-50 border border-emerald-200 p-2">Paid: ${totals.paidCount}<br>${formatProgressReportDisplayAmount(totals.paidAmount)}</div><div class="rounded-xl bg-rose-50 border border-rose-200 p-2">Line TD: ${totals.tdCount}<br>${formatProgressReportDisplayAmount(totals.tdAmount)}</div></div></div>`;
+            html += `</div><div class="summary-footer"><div class="font-black text-slate-800 text-center">GRAND TOTAL (Today)</div><div class="mt-2 grid grid-cols-2 gap-2 text-center text-[11px] font-black"><div class="rounded-xl bg-emerald-50 border border-emerald-200 p-2">Paid: ${totals.paidCount}<br>${formatProgressReportDisplayAmount(totals.paidAmount)}</div><div class="rounded-xl bg-rose-50 border border-rose-200 p-2">Action Taken: ${totals.tdCount}<br>${formatProgressReportDisplayAmount(totals.tdAmount)}</div></div></div>`;
             return html;
         }
 
         function getRevenueReportScopeLabel() {
-            if (activeViewLevel === "DC" && activeDC) return `DC: ${activeDC}`;
+            if (activeViewLevel === "DC" && activeDC) return `ZONE: ${activeDC}`;
             if (activeViewLevel === "DIVISION" && activeDiv) return `Division: ${activeDiv}`;
             return "Circle: SAGAR CITY DIVISION";
         }
@@ -27561,7 +27637,7 @@ const MASTER_SECURE_API_URL = "";        (function () {
             const reportMeta = meta || getRevenueReportMeta(title);
             const headers = getRevenueReportHeaders();
             const reportRows = getRevenueReportRows(rows);
-            const summaryHeaders = ["DC Name", "HQ Name", "No of Consumer Paid", "Total Paid Amount", "No of Line TD", "TD Amount"];
+            const summaryHeaders = ["Zone Name", "HQ Name", "No of Consumer Paid", "Total Paid Amount", "No of Action Taken", "Action Amount"];
             const summaryDataRows = buildRevenueSummaryRows(rows);
             const summaryRows = summaryDataRows.map((row) => [
                 row.dcName,
@@ -27619,7 +27695,7 @@ const MASTER_SECURE_API_URL = "";        (function () {
                 doc.autoTable({
                     startY: listStartY + 2,
                     head: [headers],
-                    body: reportRows.map((items) => items.map(pdfText)),
+                    body: reportRows.map((items) => items.map((v, ci) => (ci >= 18 ? (v ? (ci === 21 ? "MAP" : "VIEW") : "") : pdfText(v)))),
                     theme: "grid",
                     headStyles: { fillColor: [17, 24, 39], textColor: 255, halign: "center" },
                     styles: { fontSize: 5.2, cellPadding: 1.1, halign: "center", overflow: "linebreak" },
@@ -27635,6 +27711,10 @@ const MASTER_SECURE_API_URL = "";        (function () {
                         if (cd.section === "body" && meterCheckingCellHasDevanagari_(cd.cell.raw)) scHindiProxyText_(cd);
                     },
                     didDrawCell: (cd) => {
+                        if (cd.section === "body" && cd.column.index >= 18) {
+                            const u_ = (reportRows[cd.row.index] || [])[cd.column.index];
+                            if (u_) { try { doc.link(cd.cell.x, cd.cell.y, cd.cell.width, cd.cell.height, { url: String(u_) }); } catch (_) {} }
+                        }
                         if (cd.section === "body" && meterCheckingCellHasDevanagari_(cd.cell.raw)) {
                             drawMeterCheckingHindiCell_(doc, cd, [3, 4, 5, 17].includes(cd.column.index) ? "left" : "center");
                         }
@@ -27657,7 +27737,7 @@ const MASTER_SECURE_API_URL = "";        (function () {
                 [],
                 ["CONSUMER LIST"],
                 headers,
-                ...reportRows
+                ...reportRows.map((items) => items.map((v, ci) => (ci >= 18 && /^https?:\/\//i.test(String(v || "")) ? `=HYPERLINK("${String(v).replace(/"/g, "")}","${ci === 21 ? "MAP" : "VIEW"}")` : v)))
             ]
                 .map((items) => items.map((item) => `"${String(item || "").replace(/"/g, '""')}"`).join(","))
                 .join("\n");
@@ -27781,9 +27861,9 @@ const MASTER_SECURE_API_URL = "";        (function () {
             if (typeValue === "PAID") return "Paid by Staff";
             if (typeValue === "TD") {
                 const st = document.getElementById("revenue-report-td-status")?.value || "";
-                return st === "PAID" ? "TD by Staff - Paid after TD" : (st === "UNPAID" ? "TD by Staff - Unpaid (pending)" : "TD by Staff");
+                return st === "PAID" ? "Action Taken by Staff - Paid after Action" : (st === "UNPAID" ? "Action Taken by Staff - Unpaid (pending)" : "Action Taken by Staff");
             }
-            return "Paid + TD Both";
+            return "Paid + Action Taken Both";
         }
 
         function getRevenueSelectedReportTitle() {
@@ -28038,7 +28118,7 @@ const MASTER_SECURE_API_URL = "";        (function () {
             if (capabilityMismatch) return { rows: [], capabilityMismatch: true };
             const failedBatches = batchResults.filter((r) => !r.ok).flatMap((r) => r.dcs);
             if (failedBatches.length) {
-                const error = new Error(`PAID data could not be loaded for these DCs: ${failedBatches.join(", ")}`);
+                const error = new Error(`PAID data could not be loaded for these Zones: ${failedBatches.join(", ")}`);
                 error.failedDcs = failedBatches;
                 throw error;
             }
@@ -28072,7 +28152,7 @@ const MASTER_SECURE_API_URL = "";        (function () {
                 } catch (_) {}
                 if (attempt < 2) await new Promise((resolve) => setTimeout(resolve, 600 * attempt));
             }
-            const error = new Error("TD data could not be loaded (full scope) - error shown because the report would be incomplete");
+            const error = new Error("Action Taken data could not be loaded (full scope) - error shown because the report would be incomplete");
             error.tdFailed = true;
             throw error;
         }
@@ -28144,7 +28224,7 @@ const MASTER_SECURE_API_URL = "";        (function () {
             if (capabilityMismatch) return { supported: false };
             const failedDcs = batchResults.filter((r) => !r.ok).flatMap((r) => r.dcs);
             if (failedDcs.length) {
-                const error = new Error(`Revenue reconciliation data could not be loaded for these DCs: ${failedDcs.join(", ")}`);
+                const error = new Error(`Revenue reconciliation data could not be loaded for these Zones: ${failedDcs.join(", ")}`);
                 error.failedDcs = failedDcs;
                 throw error;
             }
@@ -28428,7 +28508,7 @@ const MASTER_SECURE_API_URL = "";        (function () {
                 ? getRevenueCombinedFilteredEntries("MONTHLY", document.getElementById("revenue-report-month")?.value || getTodayIsoDate().slice(0, 7))
                 : getRevenueCombinedFilteredEntries("DAILY", document.getElementById("revenue-report-date")?.value || getTodayIsoDate());
             populateRevenueReportHqOptions(baseRows);
-            tableBox.innerHTML = renderRevenueReportHtml(getRevenueSelectedReportRows(), "No paid/TD entry in the selected date/month.");
+            tableBox.innerHTML = renderRevenueReportHtml(getRevenueSelectedReportRows(), "No paid/action entry in the selected date/month.");
 
             const scopeKey = activeDiv || "CIRCLE";
             if (revenueReportLoadedScopeKey === scopeKey) return;
@@ -28440,7 +28520,7 @@ const MASTER_SECURE_API_URL = "";        (function () {
                     ? getRevenueCombinedFilteredEntries("MONTHLY", document.getElementById("revenue-report-month")?.value || getTodayIsoDate().slice(0, 7))
                     : getRevenueCombinedFilteredEntries("DAILY", document.getElementById("revenue-report-date")?.value || getTodayIsoDate());
                 populateRevenueReportHqOptions(refreshedBaseRows);
-                tableBox.innerHTML = renderRevenueReportHtml(getRevenueSelectedReportRows(), "No paid/TD entry in the selected date/month.");
+                tableBox.innerHTML = renderRevenueReportHtml(getRevenueSelectedReportRows(), "No paid/action entry in the selected date/month.");
             }).catch(() => {});
         }
 
@@ -28464,7 +28544,7 @@ const MASTER_SECURE_API_URL = "";        (function () {
                         ? getRevenueCombinedFilteredEntries("MONTHLY", document.getElementById("revenue-report-month")?.value || getTodayIsoDate().slice(0, 7))
                         : getRevenueCombinedFilteredEntries("DAILY", document.getElementById("revenue-report-date")?.value || getTodayIsoDate());
                     populateRevenueReportHqOptions(baseRows);
-                    tableBox.innerHTML = renderRevenueReportHtml(getRevenueSelectedReportRows(), "No paid/TD entry in the selected date/month.");
+                    tableBox.innerHTML = renderRevenueReportHtml(getRevenueSelectedReportRows(), "No paid/action entry in the selected date/month.");
                 };
                 const scopeKey = activeDC;
                 if (revenueReportLoadedScopeKey === scopeKey) { renderDcNow(); return; }
@@ -28488,7 +28568,7 @@ const MASTER_SECURE_API_URL = "";        (function () {
             const cachedRows = peekRevenueReportScopedCache_(dcList, revenueReportMode, periodValue);
             if (cachedRows) {
                 populateRevenueReportHqOptions(cachedRows);
-                tableBox.innerHTML = renderRevenueReportHtml(getRevenueScopedSelectedReportRows_(cachedRows), "No paid/TD entry in the selected date/month.");
+                tableBox.innerHTML = renderRevenueReportHtml(getRevenueScopedSelectedReportRows_(cachedRows), "No paid/action entry in the selected date/month.");
             }
             // Cache na ho to Division/Circle par bhi wahi SYNCING progress (pehle sirf "load ho raha hai" text).
             const scDivProgress = cachedRows ? null : renderSyncingProgress(tableBox, scReportViewValid_);
@@ -28500,7 +28580,7 @@ const MASTER_SECURE_API_URL = "";        (function () {
                     return renderRevenueReportDownloadLegacyScoped_(renderToken);
                 }
                 populateRevenueReportHqOptions(result.rows);
-                tableBox.innerHTML = renderRevenueReportHtml(getRevenueScopedSelectedReportRows_(result.rows), "No paid/TD entry in the selected date/month.");
+                tableBox.innerHTML = renderRevenueReportHtml(getRevenueScopedSelectedReportRows_(result.rows), "No paid/action entry in the selected date/month.");
             } catch (error) {
                 if (scDivProgress) scDivProgress.stop();
                 if (renderToken !== revenueReportRenderToken) return;
@@ -28577,7 +28657,7 @@ const MASTER_SECURE_API_URL = "";        (function () {
         // par depend karta tha, jo bade DC (jaise SEONI (T)) me kabhi-kabhi
         // backendSynced:false ho jaata to dropdown badalte hi dobara poora sync
         // shuru ho jaata - user ko irritate karta tha. Ab yeh alag, simple flag
-        // hai jo sirf "is DC ke liye is view me ek baar poora load ho chuka"
+        // hai jo sirf "is Zone ke liye is view me ek baar poora load ho chuka"
         // track karta hai - jab tak view se bahar jaakar dobara na aayein, dropdown
         // change par kabhi resync nahi hoga.
         let revenueCashReconcileLoadedDcKey = null;
@@ -29201,7 +29281,7 @@ const MASTER_SECURE_API_URL = "";        (function () {
                     <div class="summary-table-header" style="grid-template-columns: 1.2fr 0.9fr 0.8fr 0.8fr 0.8fr;"><div>CATEGORY</div><div>TOTAL CONSUMER</div><div>PAID</div><div>UNPAID</div><div>NO DUES</div></div>
                     ${catRows || `${scEmptyState_(`Category data not found.`)}`}
                 </div>
-                <div style="font-size:0.6rem; font-weight:950; color:#166534; text-align:center; margin:14px auto 0; max-width:360px; text-transform:uppercase;">${activeViewLevel === "DC" ? "HQ Wise" : "DC Wise"} (tap to drill down further)</div>
+                <div style="font-size:0.6rem; font-weight:950; color:#166534; text-align:center; margin:14px auto 0; max-width:360px; text-transform:uppercase;">${activeViewLevel === "DC" ? "HQ Wise" : "Zone Wise"} (tap to drill down further)</div>
             `;
         }
 
@@ -29292,7 +29372,7 @@ const MASTER_SECURE_API_URL = "";        (function () {
         }
 
         function getRevenueHqVillageReportTitle() {
-            const scope = activeViewLevel === "DC" ? `DC - ${activeDC}` : (activeViewLevel === "DIVISION" ? activeDiv : "SAGAR CITY DIVISION");
+            const scope = activeViewLevel === "DC" ? `ZONE - ${activeDC}` : (activeViewLevel === "DIVISION" ? activeDiv : "SAGAR CITY DIVISION");
             return `HQ Village Wise Paid-Unpaid Summary - ${scope}`;
         }
 
@@ -29340,7 +29420,7 @@ const MASTER_SECURE_API_URL = "";        (function () {
                 const grandPath = activeViewLevel === "DC" ? ["GRAND TOTAL", ""] : ["GRAND TOTAL", "", ""];
                 rows.push([...grandPath, grand.total, grand.paid, formatProgressReportAmount(grand.paidAmount), grand.unpaid, formatProgressReportAmount(grand.unpaidAmount), grand.noDues, scAmt_(grand.noDuesAmount), scAmt_(grand.masterNet)]);
                 const reportTitle = getRevenueHqVillageReportTitle();
-                const scopeLine = `Scope: ${activeViewLevel === "DC" ? `DC - ${activeDC}` : (activeViewLevel === "DIVISION" ? `Division - ${activeDiv}` : "Circle - SAGAR CITY DIVISION")}`;
+                const scopeLine = `Scope: ${activeViewLevel === "Zone" ? `DC - ${activeDC}` : (activeViewLevel === "DIVISION" ? `Division - ${activeDiv}` : "Circle - SAGAR CITY DIVISION")}`;
                 const periodLine = `Period: ${getRevenueHqVillagePeriodDisplay()}`;
                 const suffix = revenueHqVillageMode === "MONTHLY"
                     ? (document.getElementById("revenue-hq-village-month")?.value || getTodayIsoDate().slice(0, 7))
@@ -29395,7 +29475,7 @@ const MASTER_SECURE_API_URL = "";        (function () {
             const isDc = activeViewLevel === "DC";
             select.innerHTML = isDc
                 ? `<option value="HQ">HQ WISE</option><option value="VILLAGE">VILLAGE WISE</option>`
-                : `<option value="DC">DC WISE</option><option value="HQ">HQ WISE</option><option value="VILLAGE">VILLAGE WISE</option>`;
+                : `<option value="DC">ZONE WISE</option><option value="HQ">HQ WISE</option><option value="VILLAGE">VILLAGE WISE</option>`;
             const validValues = isDc ? ["HQ", "VILLAGE"] : ["DC", "HQ", "VILLAGE"];
             if (!validValues.includes(revenueTargetViewBy)) revenueTargetViewBy = getRevenueTargetNaturalLevel();
             select.value = revenueTargetViewBy;
@@ -29610,7 +29690,7 @@ const MASTER_SECURE_API_URL = "";        (function () {
                     <div style="background:#ecfdf5; border-radius:14px; padding:10px 6px; text-align:center;"><div style="font-size:0.56rem; font-weight:850; color:#166534; text-transform:uppercase;">Achieved (Lakh)</div><div style="font-size:0.9rem; font-weight:950; color:#166534; margin-top:3px;">${formatRevenueLakhValue(totals.paidAmountTotal)}</div></div>
                     <div style="background:#eff6ff; border-radius:14px; padding:10px 6px; text-align:center;"><div style="font-size:0.56rem; font-weight:850; color:#1d4ed8; text-transform:uppercase;">Achievement</div><div style="font-size:1.05rem; font-weight:950; color:${pctColor}; margin-top:3px;">${pct}%</div></div>
                 </div>
-                <div style="font-size:0.6rem; font-weight:950; color:#1d4ed8; text-align:center; margin:14px auto 0; max-width:360px; text-transform:uppercase;">${activeViewLevel === "DC" ? "HQ Wise" : "DC Wise"} (tap to drill down further)</div>
+                <div style="font-size:0.6rem; font-weight:950; color:#1d4ed8; text-align:center; margin:14px auto 0; max-width:360px; text-transform:uppercase;">${activeViewLevel === "DC" ? "HQ Wise" : "Zone Wise"} (tap to drill down further)</div>
             `;
         }
 
@@ -29675,7 +29755,7 @@ const MASTER_SECURE_API_URL = "";        (function () {
         }
 
         function getRevenueTargetReportTitle() {
-            const scope = activeViewLevel === "DC" ? `DC - ${activeDC}` : (activeViewLevel === "DIVISION" ? activeDiv : "SAGAR CITY DIVISION");
+            const scope = activeViewLevel === "DC" ? `ZONE - ${activeDC}` : (activeViewLevel === "DIVISION" ? activeDiv : "SAGAR CITY DIVISION");
             return `Target vs Achievement Summary - ${scope}`;
         }
 
@@ -29712,7 +29792,7 @@ const MASTER_SECURE_API_URL = "";        (function () {
                 const reportTitle = getRevenueTargetReportTitle();
                 const govtFilterValue = document.getElementById("revenue-target-govt")?.value || "";
                 const govtFilterLabel = govtFilterValue === "GOVT" ? "Govt Only" : (govtFilterValue === "NONGOVT" ? "Non Govt Only" : "All (Govt + Non Govt)");
-                const scopeLine = `Scope: ${activeViewLevel === "DC" ? `DC - ${activeDC}` : (activeViewLevel === "DIVISION" ? `Division - ${activeDiv}` : "Circle - SAGAR CITY DIVISION")}  |  Type: ${govtFilterLabel}`;
+                const scopeLine = `Scope: ${activeViewLevel === "Zone" ? `DC - ${activeDC}` : (activeViewLevel === "DIVISION" ? `Division - ${activeDiv}` : "Circle - SAGAR CITY DIVISION")}  |  Type: ${govtFilterLabel}`;
                 const periodLine = `Period: ${getRevenueTargetPeriodDisplay()}`;
                 const suffix = revenueTargetMode === "MONTHLY"
                     ? (document.getElementById("revenue-target-month")?.value || getTodayIsoDate().slice(0, 7))
@@ -29890,7 +29970,7 @@ const MASTER_SECURE_API_URL = "";        (function () {
         }
 
         function getRevenueDefaultersReportTitle() {
-            const scope = activeViewLevel === "DC" ? `DC - ${activeDC}` : (activeViewLevel === "DIVISION" ? activeDiv : "SAGAR CITY DIVISION");
+            const scope = activeViewLevel === "DC" ? `ZONE - ${activeDC}` : (activeViewLevel === "DIVISION" ? activeDiv : "SAGAR CITY DIVISION");
             return `Top ${revenueDefaultersLimit} Defaulters - ${scope}`;
         }
 
@@ -29916,7 +29996,7 @@ const MASTER_SECURE_API_URL = "";        (function () {
                     row.hqName || "", row.village || "", row.govtFlag ? "GOVT" : "NON GOVT", row.mobileNo || "", formatProgressReportAmount(row.pendingAmount)
                 ]);
                 const reportTitle = getRevenueDefaultersReportTitle();
-                const scopeLine = `Scope: ${activeViewLevel === "DC" ? `DC - ${activeDC}` : (activeViewLevel === "DIVISION" ? `Division - ${activeDiv}` : "Circle - SAGAR CITY DIVISION")}`;
+                const scopeLine = `Scope: ${activeViewLevel === "Zone" ? `DC - ${activeDC}` : (activeViewLevel === "DIVISION" ? `Division - ${activeDiv}` : "Circle - SAGAR CITY DIVISION")}`;
                 const periodLine = `Date: ${formatRevenueDateIndian(normalizeRevenueReportDate(document.getElementById("revenue-defaulters-date")?.value || getCurrentDateDDMMYYYY()))}`;
                 const suffix = normalizeRevenueReportDate(document.getElementById("revenue-defaulters-date")?.value || getCurrentDateDDMMYYYY());
                 const fileName = `${reportTitle}-${suffix}`.replace(/[\\/:*?"<>|]+/g, "_");
@@ -30278,14 +30358,14 @@ const MASTER_SECURE_API_URL = "";        (function () {
                     if (!window.jspdf?.jsPDF) { setRevenueHqVillageListDownloadState(false, "PDF library could not be loaded", false); return; }
                     const { jsPDF } = window.jspdf;
                     const doc = new jsPDF({ orientation: "landscape" });
-                    scPdfHeader_(doc, { title: `${reportTitle} - ${activeViewLevel === "DC" ? `DC ${activeDC}` : (activeViewLevel === "DIVISION" ? activeDiv : "SAGAR CITY DIVISION")}`, lines: [filterLine1, filterLine2, periodLine], focus: { hq: (document.getElementById("revenue-hq-village-list-hq")?.value || "") } });
+                    scPdfHeader_(doc, { title: `${reportTitle} - ${activeViewLevel === "Zone" ? `DC ${activeDC}` : (activeViewLevel === "DIVISION" ? activeDiv : "SAGAR CITY DIVISION")}`, lines: [filterLine1, filterLine2, periodLine], focus: { hq: (document.getElementById("revenue-hq-village-list-hq")?.value || "") } });
                     doc.autoTable({ startY: 35, head: [headers], body: rows, theme: "grid", styles: { fontSize: 6, cellPadding: 1, overflow: "linebreak" }, headStyles: { fillColor: [21, 128, 61] } });
                     savePdfDocumentForDevice(doc, `${fileName}.pdf`);
                     setRevenueHqVillageListDownloadState(false, "PDF downloaded", true);
                     return;
                 }
                 const csvSafe = (value) => { const text = String(value ?? ""); return /[",\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text; };
-                const csv = [[scPdfFocusTitle_(`${reportTitle} - ${activeViewLevel === "DC" ? `DC ${activeDC}` : (activeViewLevel === "DIVISION" ? activeDiv : "SAGAR CITY DIVISION")}`, { hq: (document.getElementById("revenue-hq-village-list-hq")?.value || "") })], [filterLine1], [filterLine2], [periodLine], [], headers, ...rows].map((row) => row.map(csvSafe).join(",")).join("\n");
+                const csv = [[scPdfFocusTitle_(`${reportTitle} - ${activeViewLevel === "Zone" ? `DC ${activeDC}` : (activeViewLevel === "DIVISION" ? activeDiv : "SAGAR CITY DIVISION")}`, { hq: (document.getElementById("revenue-hq-village-list-hq")?.value || "") })], [filterLine1], [filterLine2], [periodLine], [], headers, ...rows].map((row) => row.map(csvSafe).join(",")).join("\n");
                 const link = document.createElement("a");
                 link.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
                 link.download = `${fileName}.csv`;
@@ -30904,7 +30984,7 @@ const MASTER_SECURE_API_URL = "";        (function () {
             if (!container) return;
             const maps = vrGetSavedMapsForDc();
             if (!maps.length) {
-                container.innerHTML = '<div style="text-align:center; padding:14px; color:#888; font-size:12px;">No saved map for this DC yet.</div>';
+                container.innerHTML = '<div style="text-align:center; padding:14px; color:#888; font-size:12px;">No saved map for this Zone yet.</div>';
                 return;
             }
             container.innerHTML = maps.map((m) => {
@@ -31393,7 +31473,7 @@ const MASTER_SECURE_API_URL = "";        (function () {
                     tableBox.innerHTML = `<div style="background:#ecfdf5; border:1.5px solid #86efac; border-radius:14px; padding:14px; color:#047857; font-size:0.8rem; font-weight:900; text-align:center; margin-top:10px;">No download record found in this filter.</div>`;
                     return;
                 }
-                let cachedHtml = `<div class="summary-wrapper"><div class="summary-table-header" style="grid-template-columns: 1.3fr 1.1fr 0.9fr 0.7fr;"><div>DIVISION</div><div>DC</div><div>DATE</div><div>COUNT</div></div>`;
+                let cachedHtml = `<div class="summary-wrapper"><div class="summary-table-header" style="grid-template-columns: 1.3fr 1.1fr 0.9fr 0.7fr;"><div>DIVISION</div><div>ZONE</div><div>DATE</div><div>COUNT</div></div>`;
                 rows.forEach((row) => {
                     cachedHtml += `<div class="summary-table-row" style="grid-template-columns: 1.3fr 1.1fr 0.9fr 0.7fr;"><div>${escapeHtml(row.division)}</div><div>${escapeHtml(row.dc)}</div><div>${escapeHtml(row.date)}</div><div class="font-black">${row.count}</div></div>`;
                 });
@@ -31416,7 +31496,7 @@ const MASTER_SECURE_API_URL = "";        (function () {
                     tableBox.innerHTML = `<div style="background:#ecfdf5; border:1.5px solid #86efac; border-radius:14px; padding:14px; color:#047857; font-size:0.8rem; font-weight:900; text-align:center; margin-top:10px;">No download record found in this filter.</div>`;
                     return;
                 }
-                let html = `<div class="summary-wrapper"><div class="summary-table-header" style="grid-template-columns: 1.3fr 1.1fr 0.9fr 0.7fr;"><div>DIVISION</div><div>DC</div><div>DATE</div><div>COUNT</div></div>`;
+                let html = `<div class="summary-wrapper"><div class="summary-table-header" style="grid-template-columns: 1.3fr 1.1fr 0.9fr 0.7fr;"><div>DIVISION</div><div>ZONE</div><div>DATE</div><div>COUNT</div></div>`;
                 rows.forEach((row) => {
                     html += `<div class="summary-table-row" style="grid-template-columns: 1.3fr 1.1fr 0.9fr 0.7fr;"><div>${escapeHtml(row.division)}</div><div>${escapeHtml(row.dc)}</div><div>${escapeHtml(row.date)}</div><div class="font-black">${row.count}</div></div>`;
                 });
@@ -31961,7 +32041,7 @@ const MASTER_SECURE_API_URL = "";        (function () {
                 if (!found) {
                     // 2026-10-12 (USER REQUEST): master sheet has only the header (DC has not given data yet)
                     let scNpMsg_ = "Consumer Not Found in CSV";
-                    try { if (!rows.length && await isDcMasterSheetHeaderOnly_((meterCheckingConfig[getMeterCheckingDcKey(activeDC)] || {}).consumerCsvUrl || "")) scNpMsg_ = "Master data not provided by DC incharge"; } catch (_) {}
+                    try { if (!rows.length && await isDcMasterSheetHeaderOnly_((meterCheckingConfig[getMeterCheckingDcKey(activeDC)] || {}).consumerCsvUrl || "")) scNpMsg_ = "Master data not provided by Zone incharge"; } catch (_) {}
                     const resultBox = document.getElementById("meter-checking-result-box");
                     if (resultBox) {
                         resultBox.innerHTML = `<div style="background:#fff1f2; border:1.5px solid #fda4af; border-radius:16px; padding:16px; color:#991b1b; font-weight:900; text-align:center;">${escapeHtml(scNpMsg_)}</div>`;
@@ -32469,7 +32549,7 @@ const MASTER_SECURE_API_URL = "";        (function () {
                 const periodLabel = meterCheckingReportMode === "MONTHLY"
                     ? (document.getElementById("meter-checking-report-month")?.value || getTodayIsoDate().slice(0, 7))
                     : (document.getElementById("meter-checking-report-date")?.value || getTodayIsoDate());
-                const reportTitle = `Meter Checking Report - DC ${activeDC}${staffFilter ? ` - ${staffFilter}` : ""}`;
+                const reportTitle = `Meter Checking Report - Zone ${activeDC}${staffFilter ? ` - ${staffFilter}` : ""}`;
                 const fileName = `${reportTitle}-${periodLabel}`.replace(/[\\/:*?"<>|]+/g, "_");
                 if (fmt === "PDF") {
                     if (!window.jspdf?.jsPDF) { setMeterCheckingReportDownloadState(false, "PDF library could not be loaded"); return; }
@@ -32592,7 +32672,7 @@ const MASTER_SECURE_API_URL = "";        (function () {
                 const headers = ["S.NO", "NAME OF STAFF", "CHECKED CONNECTION"];
                 const bodyRows = staffKeys.map((name, index) => [index + 1, name, counts[name]]);
                 const todayLabel = getCurrentDateDDMMYYYY();
-                const reportTitle = `Meter Checking Live Progress - DC ${activeDC}`;
+                const reportTitle = `Meter Checking Live Progress - Zone ${activeDC}`;
                 const fileName = `${reportTitle}-${todayLabel}`.replace(/[\\/:*?"<>|]+/g, "_");
                 if (fmt === "PDF") {
                     if (!window.jspdf?.jsPDF) { setMeterCheckingLiveDownloadState(false, "PDF library could not be loaded"); return; }
@@ -32816,7 +32896,7 @@ const MASTER_SECURE_API_URL = "";        (function () {
         function helpChatTotalUnread_() { return (Number(helpChatUnread_) || 0) + (Number(helpChatAdminUnread_) || 0); }
         function helpChatMenuOptInner_() {
             const n = helpChatTotalUnread_();
-            return scOpt_("💬", "Help / Chat with Admin" + (n > 0 ? " 🔴 NEW " + n : ""), "Report a problem - admin / DC incharge will reply", "scTabSheetClose_(true);openHelpChat()");
+            return scOpt_("💬", "Help / Chat with Admin" + (n > 0 ? " 🔴 NEW " + n : ""), "Report a problem - admin / Zone incharge will reply", "scTabSheetClose_(true);openHelpChat()");
         }
         function helpChatMenuOptHtml_() {
             try {
@@ -33109,7 +33189,7 @@ const MASTER_SECURE_API_URL = "";        (function () {
             } else {
                 h += `<div style="margin-top:10px; font-size:0.72rem; font-weight:950; color:${on ? "#047857" : "#b45309"};">Status: ${on ? "ON for this phone ✅" : "OFF"}</div>`;
                 h += notifySel_("notify-division", "Select Division", Object.keys(divisionConfigs), d.division, "notifySetDivision_(this.value)");
-                h += notifySel_("notify-dc", "All DCs of this division", notifyDcList_(d.division), d.dc, "notifySetDc_(this.value)");
+                h += notifySel_("notify-dc", "All Zones of this division", notifyDcList_(d.division), d.dc, "notifySetDc_(this.value)");
                 h += btn(s.busy ? "Please wait..." : (on ? "Save changes" : "Turn ON notifications"), "notifyEnable_()", "#1d4ed8", s.busy);
                 if (on) h += btn("Turn OFF", "notifyDisable_()", "#64748b", s.busy);
             }
@@ -33137,13 +33217,13 @@ const MASTER_SECURE_API_URL = "";        (function () {
                 <button type="button" onclick="notifyToggleAdmin_()" style="width:100%; display:flex; justify-content:space-between; align-items:center; background:none; border:none; padding:0; font-size:0.84rem; font-weight:950; color:#9f1239;"><span>🔐 Admin: send a notice</span><span>${s.adminOpen ? "▴" : "▾"}</span></button>`;
             if (s.adminOpen) {
                 const inp = "width:100%; border:1.5px solid #fda4af; border-radius:12px; padding:9px 12px; font-size:0.78rem; font-weight:800; color:#0f172a; background:#ffffff; margin-top:8px; box-sizing:border-box;";
-                const audOpts = [["ALL", "All users"], ["DIVISION", "One Division"], ["DC", "One DC"], ["TEST", "Test - only this phone"]];
+                const audOpts = [["ALL", "All users"], ["DIVISION", "One Division"], ["DC", "One Zone"], ["TEST", "Test - only this phone"]];
                 h += `<input id="notify-admin-pw" type="password" autocomplete="off" placeholder="Admin password" style="${inp}">
                     <input id="notify-admin-title" type="text" maxlength="80" placeholder="Title" value="${escapeHtml(a.title)}" style="${inp}">
                     <textarea id="notify-admin-body" maxlength="400" rows="4" placeholder="Message (max 400 characters)" style="${inp} resize:vertical;">${escapeHtml(a.body)}</textarea>
                     <select id="notify-admin-aud" onchange="notifyAdminAudChange_()" style="${inp} height:40px; padding:0 12px;">${audOpts.map((o) => `<option value="${o[0]}" ${a.aud === o[0] ? "selected" : ""}>${o[1]}</option>`).join("")}</select>`;
                 if (a.aud === "DIVISION") h += `<select id="notify-admin-val" style="${inp} height:40px; padding:0 12px;"><option value="">Select Division</option>${Object.keys(divisionConfigs).map((dv) => `<option value="${escapeHtml(dv)}" ${a.val === dv ? "selected" : ""}>${escapeHtml(dv)}</option>`).join("")}</select>`;
-                if (a.aud === "DC") h += `<select id="notify-admin-val" style="${inp} height:40px; padding:0 12px;"><option value="">Select DC</option>${notifyAllDcList_().map((dc) => `<option value="${escapeHtml(dc)}" ${a.val === dc ? "selected" : ""}>${escapeHtml(dc)}</option>`).join("")}</select>`;
+                if (a.aud === "DC") h += `<select id="notify-admin-val" style="${inp} height:40px; padding:0 12px;"><option value="">Select Zone</option>${notifyAllDcList_().map((dc) => `<option value="${escapeHtml(dc)}" ${a.val === dc ? "selected" : ""}>${escapeHtml(dc)}</option>`).join("")}</select>`;
                 h += btn(s.busy ? "Please wait..." : "Send notice", "notifyAdminSend_()", "#be123c", s.busy);
                 h += btn("Phones registered (count)", "notifyAdminStats_()", "#475569", s.busy);
                 if (s.adminMsg) h += `<div style="margin-top:10px; border-radius:12px; padding:10px; font-size:0.72rem; font-weight:900; line-height:1.5; white-space:pre-wrap; background:${s.adminOk ? "#ecfdf5" : "#fef2f2"}; color:${s.adminOk ? "#047857" : "#991b1b"}; border:1.5px solid ${s.adminOk ? "#86efac" : "#fca5a5"};">${escapeHtml(s.adminMsg)}</div>`;
@@ -33215,7 +33295,7 @@ const MASTER_SECURE_API_URL = "";        (function () {
                 value = notifyLs_().token || "";
                 if (!value) { s.adminMsg = "Turn ON notifications on this phone first (top card), then use Test."; s.adminOk = false; renderNotify_(); return; }
             }
-            const who = a.aud === "ALL" ? "ALL users" : (a.aud === "TEST" ? "this phone only (test)" : (a.aud === "DIVISION" ? "Division: " : "DC: ") + a.val);
+            const who = a.aud === "ALL" ? "ALL users" : (a.aud === "TEST" ? "this phone only (test)" : (a.aud === "DIVISION" ? "Division: " : "ZONE: ") + a.val);
             if (!window.confirm("Send this notice to " + who + "?\n\n" + a.title)) return;
             s.busy = true; s.adminMsg = ""; renderNotify_();
             try {
@@ -33265,7 +33345,7 @@ const MASTER_SECURE_API_URL = "";        (function () {
                 const lines = ["Phones registered: " + r.total];
                 Object.keys(r.byDivision || {}).forEach((k) => lines.push(k + ": " + r.byDivision[k]));
                 const dcs = Object.keys(r.byDc || {}).sort();
-                if (dcs.length) lines.push("", "DC-wise: " + dcs.map((k) => k + " " + r.byDc[k]).join(", "));
+                if (dcs.length) lines.push("", "Zone-wise: " + dcs.map((k) => k + " " + r.byDc[k]).join(", "));
                 s.adminMsg = lines.join("\n"); s.adminOk = true;
             } catch (e) {
                 s.adminMsg = notifyErrText_(e); s.adminOk = false;
@@ -33438,9 +33518,9 @@ const MASTER_SECURE_API_URL = "";        (function () {
                 <div style="margin-top:4px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:10px; padding:8px 10px; font-size:0.72rem; font-weight:700; color:#334155; white-space:pre-wrap; word-break:break-word; max-height:110px; overflow:auto;">${escapeHtml(s.draft)}</div>
                 <div style="font-size:0.7rem; font-weight:900; color:#047857; margin-top:14px;">WHO ARE YOU?</div>`;
             html += helpChatSelectHtml_("DIVISION", "helpChatPick_('division', this.value)", f.division, divOpts, "-- Select Division --", false);
-            html += helpChatSelectHtml_("DC", "helpChatPick_('dc', this.value)", f.dc, dcOpts, f.division ? "-- Select DC --" : "Select Division first", !f.division);
+            html += helpChatSelectHtml_("DC", "helpChatPick_('dc', this.value)", f.dc, dcOpts, f.division ? "-- Select Zone --" : "Select Division first", !f.division);
             if (!f.dc) {
-                html += helpChatSelectHtml_("HQ", "", "", [], "Select DC first", true);
+                html += helpChatSelectHtml_("HQ", "", "", [], "Select Zone first", true);
             } else if (s.staffState === "loading") {
                 html += `<div style="margin-top:12px; text-align:center; font-size:0.7rem; font-weight:900; color:#047857;">Loading staff list... please wait<div class="app-sync-spinner"></div></div>`;
             } else {
@@ -33515,7 +33595,7 @@ const MASTER_SECURE_API_URL = "";        (function () {
                 const message = String(s.draft || "").trim();
                 if (!message) { showToast("Please write your message first", false); return; }
                 if (!f.division) { showToast("Select Division", false); return; }
-                if (!f.dc) { showToast("Select DC", false); return; }
+                if (!f.dc) { showToast("Select Zone", false); return; }
                 if (s.staffState === "loading") { showToast("Staff list is loading, please wait a moment", false); return; }
                 const listOk = s.staffState === "ok" && s.staffGroups && s.staffGroups.length > 0;
                 let hq = "", name = "", mobile = "";
@@ -33549,7 +33629,7 @@ const MASTER_SECURE_API_URL = "";        (function () {
                 helpChatLsSet_(HELP_CHAT_IDS_KEY_, ids.slice(0, 40));
                 helpChatLsSet_(HELP_CHAT_WHO_KEY_, { division: f.division, dc: f.dc, hq: f.hq === "__OTHER__" ? "" : f.hq, nameKey: f.nameKey === "__OTHER__" ? "" : f.nameKey });
                 s.draft = ""; s.step = "msg"; s.tab = "mine"; s.threads = null;
-                showToast("Message sent. Admin / DC incharge will reply here.", true);
+                showToast("Message sent. Admin / Zone incharge will reply here.", true);
                 s.busy = false;
                 helpChatRender_();
                 helpChatLoadMine_();
@@ -33575,7 +33655,7 @@ const MASTER_SECURE_API_URL = "";        (function () {
                 : "";
             const bubbles = (t.replies || []).map((r) => {
                 const isStaff = r.role === "STAFF";
-                const label = isStaff ? (mode === "mine" ? "You" : escapeHtml(r.by || "Staff") + " (Staff)") : (r.role === "ADMIN" ? "ADMIN" : escapeHtml(r.by || "DC Incharge") + " (DC Incharge)");
+                const label = isStaff ? (mode === "mine" ? "You" : escapeHtml(r.by || "Staff") + " (Staff)") : (r.role === "ADMIN" ? "ADMIN" : escapeHtml(r.by || "Zone Incharge") + " (Zone Incharge)");
                 return `<div style="margin-top:6px; ${isStaff ? "margin-right:22px; background:#eff6ff; border:1px solid #bfdbfe;" : "margin-left:22px; background:#ecfdf5; border:1px solid #a7f3d0;"} border-radius:10px; padding:6px 9px;">
                     <div style="display:flex; justify-content:space-between; gap:8px; font-size:0.56rem; font-weight:900; color:${isStaff ? "#1d4ed8" : "#047857"};"><span>${label}</span><span style="color:#64748b; font-weight:800;">${escapeHtml(r.time || "")}</span></div>
                     <div style="font-size:0.72rem; font-weight:700; color:#0f172a; white-space:pre-wrap; word-break:break-word; margin-top:2px;">${escapeHtml(r.text || "")}</div>
@@ -33671,7 +33751,7 @@ const MASTER_SECURE_API_URL = "";        (function () {
                 const roleBtn = (k, label) => `<button type="button" onclick="helpChatLoginRole_('${k}')" style="flex:1; padding:8px 4px; border-radius:10px; font-size:0.66rem; font-weight:900; border:1.5px solid ${s.loginRole === k ? "#047857" : "#cbd5e1"}; background:${s.loginRole === k ? "#ecfdf5" : "#ffffff"}; color:${s.loginRole === k ? "#047857" : "#475569"};">${label}</button>`;
                 return `<div style="margin-top:10px; background:#ffffff; border:1.5px solid #bbf7d0; border-radius:14px; padding:12px;">
                     <div style="font-size:0.7rem; font-weight:900; color:#047857; margin-bottom:8px;">LOGIN TO SEE MESSAGES</div>
-                    <div style="display:flex; gap:6px;">${roleBtn("ADMIN", "🔒 Admin")}${roleBtn("INCHARGE", "👤 DC Incharge")}</div>
+                    <div style="display:flex; gap:6px;">${roleBtn("ADMIN", "🔒 Admin")}${roleBtn("INCHARGE", "👤 Zone Incharge")}</div>
                     ${adm
                         ? `<div style="margin-top:10px;"><div style="font-size:0.6rem; font-weight:900; color:#475569; margin:0 0 4px 2px;">ADMIN PASSWORD</div><input id="hc-pw" type="password" autocomplete="new-password" placeholder="Enter admin password" style="${HELP_CHAT_INPUT_}"></div>`
                         : `<div style="margin-top:10px;"><div style="font-size:0.6rem; font-weight:900; color:#475569; margin:0 0 4px 2px;">REGISTERED MOBILE NO</div><input id="hc-mob" type="tel" inputmode="numeric" autocomplete="off" placeholder="10-digit mobile" style="${HELP_CHAT_INPUT_}"></div>
@@ -33681,7 +33761,7 @@ const MASTER_SECURE_API_URL = "";        (function () {
             }
             const a = s.auth;
             const head = `<div style="margin-top:10px; display:flex; justify-content:space-between; align-items:center; gap:8px;">
-                <div style="font-size:0.66rem; font-weight:900; color:#047857; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">✅ ${a.role === "ADMIN" ? "ADMIN" : escapeHtml(a.name || "DC INCHARGE") + " (DC Incharge)"}</div>
+                <div style="font-size:0.66rem; font-weight:900; color:#047857; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">✅ ${a.role === "ADMIN" ? "ADMIN" : escapeHtml(a.name || "ZONE INCHARGE") + " (Zone Incharge)"}</div>
                 <div style="display:flex; gap:6px; flex:0 0 auto;">
                     <button type="button" onclick="helpChatLoadInbox_()" style="font-size:0.64rem; font-weight:900; color:#047857; background:#ecfdf5; border:1px solid #6ee7b7; border-radius:10px; padding:5px 10px;">${s.inboxLoading ? "..." : "🔄 Refresh"}</button>
                     <button type="button" onclick="helpChatLogout_()" style="font-size:0.64rem; font-weight:900; color:#991b1b; background:#fff1f2; border:1px solid #fda4af; border-radius:10px; padding:5px 10px;">Logout</button>
@@ -33694,7 +33774,7 @@ const MASTER_SECURE_API_URL = "";        (function () {
             const chip = (k, label, n) => `<button type="button" onclick="helpChatFilter_('${k}')" style="flex:1; padding:7px 2px; border-radius:10px; font-size:0.62rem; font-weight:900; border:1.5px solid ${s.filter === k ? "#047857" : "#cbd5e1"}; background:${s.filter === k ? "#047857" : "#ffffff"}; color:${s.filter === k ? "#ffffff" : "#475569"};">${label} (${n})</button>`;
             let dcSel = "";
             if ((a.dcs || []).length > 1) {
-                dcSel = helpChatSelectHtml_("DC", "helpChatDcFilter_(this.value)", s.dcFilter, a.dcs.map((d) => ({ v: d, t: d + (stats.by[d] ? " (" + stats.by[d] + " unread)" : "") })), "ALL DCs" + (stats.n ? " (" + stats.n + " unread)" : ""), false);
+                dcSel = helpChatSelectHtml_("DC", "helpChatDcFilter_(this.value)", s.dcFilter, a.dcs.map((d) => ({ v: d, t: d + (stats.by[d] ? " (" + stats.by[d] + " unread)" : "") })), "ALL Zones" + (stats.n ? " (" + stats.n + " unread)" : ""), false);
             }
             let unreadBox = "";
             if (stats.n > 0) {
@@ -33801,7 +33881,7 @@ const MASTER_SECURE_API_URL = "";        (function () {
                 const r = await helpChatPost_(body, 30000);
                 const t = (s.inbox || []).find((x) => helpChatSid_(x.id) === sid);
                 if (t) {
-                    if (body.text) (t.replies = t.replies || []).push({ time: "just now", by: s.auth.role === "ADMIN" ? "ADMIN" : (s.auth.name || "DC Incharge"), role: s.auth.role, text: body.text });
+                    if (body.text) (t.replies = t.replies || []).push({ time: "just now", by: s.auth.role === "ADMIN" ? "ADMIN" : (s.auth.name || "Zone Incharge"), role: s.auth.role, text: body.text });
                     t.status = r.newStatus === "CLOSED" ? "CLOSED" : "OPEN";
                     t.unread = false;
                 }
@@ -33834,7 +33914,7 @@ const MASTER_SECURE_API_URL = "";        (function () {
             if (statBox) statBox.innerHTML = staffContactGroups_.length ? `<span style="background:rgba(255,255,255,0.18); border-radius:999px; padding:3px 10px;">${staffContactGroups_.length} HQ</span><span style="background:rgba(255,255,255,0.18); border-radius:999px; padding:3px 10px;">${totalStaff} Staff</span>` : "";
             if (searchWrap) searchWrap.style.display = staffContactGroups_.length ? "block" : "none";
             if (!staffContactGroups_.length) {
-                body.innerHTML = `<div style="text-align:center; background:#ffffff; border:1px dashed #c4b5fd; border-radius:14px; padding:22px 14px; box-shadow:0 1px 3px rgba(15,23,42,0.06);"><div style="font-size:1.6rem;">🗂️</div><div style="color:#5b21b6; font-size:0.9rem; font-weight:950; margin-top:4px;">NOT FOUND</div><div style="font-size:0.7rem; font-weight:700; color:#64748b; margin-top:6px;">Staff details of ${escapeHtml(activeDC || "Is DC")} are not available in the sheet yet.</div></div>`;
+                body.innerHTML = `<div style="text-align:center; background:#ffffff; border:1px dashed #c4b5fd; border-radius:14px; padding:22px 14px; box-shadow:0 1px 3px rgba(15,23,42,0.06);"><div style="font-size:1.6rem;">🗂️</div><div style="color:#5b21b6; font-size:0.9rem; font-weight:950; margin-top:4px;">NOT FOUND</div><div style="font-size:0.7rem; font-weight:700; color:#64748b; margin-top:6px;">Staff details of ${escapeHtml(activeDC || "Is Zone")} are not available in the sheet yet.</div></div>`;
                 return;
             }
             const q = normalizeLookupValue(staffContactQuery_ || "");
@@ -34007,7 +34087,7 @@ const MASTER_SECURE_API_URL = "";        (function () {
                 document.getElementById("back-btn").style.display = id === "home" ? "none" : "flex";
                 let headerTitle = "SAGAR CITY DIVISION";
                 if (id === "dc-selection") headerTitle = activeDiv;
-                if (id === "dc-dashboard") headerTitle = `DC: ${activeDC}`;
+                if (id === "dc-dashboard") headerTitle = `ZONE: ${activeDC}`;
                 if (id === "subdn-chhapara") headerTitle = "SUB DN CHHAPARA";
                 if (id === "staff-admin") headerTitle = "STAFF ADMIN";
                 if (id === "feeder-reading") headerTitle = "FEEDER READING";

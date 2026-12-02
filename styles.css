@@ -1034,3 +1034,13 @@
 #home-view .home-legacy-division-card.sagar-dc-card .item-subtitle { font-size: .68rem; font-weight: 700; color: #64748b; }
 #home-view .home-legacy-division-card.sagar-dc-card .home-card-icon { font-size: 1.05rem; left: 14px; color: var(--theme-color, #2563eb); }
 #home-view .home-legacy-division-card.sagar-dc-card .home-card-chevron { font-size: 1.5rem; right: 14px; color: var(--theme-color, #2563eb); }
+
+
+/* SAGAR CITY DIVISION: DC buttons on Home (compact, white, accent highlighted) */
+#home-view .sagar-dc-card { position: relative; display: flex; align-items: center; gap: 14px; cursor: pointer; margin-bottom: 12px; padding: 11px 14px; border-radius: 16px; border: 1.5px solid color-mix(in srgb, var(--sg-accent) 35%, #ffffff); background: linear-gradient(135deg, #ffffff 0%, color-mix(in srgb, var(--sg-accent) 9%, #ffffff) 100%); box-shadow: 0 3px 10px rgba(15,23,42,.08); transition: transform .12s ease; }
+#home-view .sagar-dc-card:active { transform: scale(.98); }
+#home-view .sagar-dc-badge { flex: 0 0 auto; width: 40px; height: 40px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: .9rem; font-weight: 800; color: #fff; background: var(--sg-accent); box-shadow: 0 4px 9px color-mix(in srgb, var(--sg-accent) 45%, transparent); }
+#home-view .sagar-dc-text { flex: 1 1 auto; min-width: 0; }
+#home-view .sagar-dc-name { font-size: 1.05rem; font-weight: 800; line-height: 1.15; letter-spacing: .3px; color: var(--sg-accent); }
+#home-view .sagar-dc-cap { margin-top: 1px; font-size: .66rem; font-weight: 700; letter-spacing: 1px; color: #64748b; }
+#home-view .sagar-dc-go { flex: 0 0 auto; width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 1.35rem; line-height: 1; color: var(--sg-accent); background: color-mix(in srgb, var(--sg-accent) 12%, #ffffff); }
