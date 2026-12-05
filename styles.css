@@ -1044,3 +1044,15 @@
 #home-view .sagar-dc-name { font-size: 1.05rem; font-weight: 800; line-height: 1.15; letter-spacing: .3px; color: var(--sg-accent); }
 #home-view .sagar-dc-cap { margin-top: 1px; font-size: .66rem; font-weight: 700; letter-spacing: 1px; color: #64748b; }
 #home-view .sagar-dc-go { flex: 0 0 auto; width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 1.35rem; line-height: 1; color: var(--sg-accent); background: color-mix(in srgb, var(--sg-accent) 12%, #ffffff); }
+
+/* IOS-HEADER-TOP-FIX-2026-12-05 (p39): iPhone par notch/status-bar wali jagah do baar judti thi (body + header dono me),
+   isliye header ke upar safed->hara dhundhla patta dikhta tha. Ab body me upar ki jagah nahi; header khud us jagah ko apne rang se bharta hai. */
+@supports (-webkit-touch-callout: none) {
+  body { padding-top: 0 !important; }
+  .app-shell {
+    height: calc(100vh - env(safe-area-inset-bottom)) !important;
+    height: calc(100dvh - env(safe-area-inset-bottom)) !important;
+    min-height: calc(100vh - env(safe-area-inset-bottom)) !important;
+    min-height: calc(100dvh - env(safe-area-inset-bottom)) !important;
+  }
+}
