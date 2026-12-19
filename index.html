@@ -153,6 +153,7 @@
                     <button id="data-health-header-menu-item" type="button" class="header-menu-item" onclick="openDataHealth()" style="display:none; background:#f0fdf4; color:#15803d; border:1.5px solid #86efac;">🩺 DATA HEALTH REPORT</button>
                     <button id="divmaster-admin-header-menu-item" type="button" class="header-menu-item" onclick="openDivisionMasterAdmin()" style="display:none; background:#b91c1c; color:#ffffff; border:1.5px solid #b91c1c; font-weight:950;">🔒 ADMIN DIVISION MASTER UPLOAD</button>
                     <button type="button" class="header-menu-item vr-header-menu-item" onclick="openVrSavedMapsMenu()" style="display:none;">🗺️ Saved Feeder Maps</button>
+                    <button type="button" class="header-menu-item vr-header-menu-item" onclick="openVrDownloadHistoryMenu()" style="display:none;">📥 My Downloaded Calculations</button>
                     <button id="vr-menu-toggle-ref-btn" type="button" class="header-menu-item vr-header-menu-item" onclick="openVrReferenceInfoMenu()" style="display:none;">Show Limits &amp; CC Reference Table</button>
                     
                 </div>
@@ -192,7 +193,7 @@
         <main id="dc-dashboard-view" class="view">
             <div class="px-2 py-8 flex flex-col gap-4">
                 
-                <button class="dashboard-btn btn-green-fix" onclick="window.open('https://smartbijlee.mpez.co.in/', '_blank')">PAY & VIEW ELECTRICITY BILL</button>
+                <button class="dashboard-btn btn-green-fix" onclick="window.open('https://prism.mpez.co.in/billdown/dashboard.php', '_blank')">PAY & VIEW ELECTRICITY BILL</button>
                 <button class="dashboard-btn btn-update-red" onclick="switchView('mobile-update')">Mobile No Update</button>
                 
                 <button class="dashboard-btn btn-revenue-blue" onclick="switchView('revenue-collection')">Revenue Collection<span id="revenue-upload-freshness-inline" style="display:none; color:#fecaca; font-size:0.56rem; font-weight:900; margin-top:3px; line-height:1.1; animation:revenueUploadBlink 1.1s steps(2,start) infinite;">Today's Cash List is not uploaded</span></button>
@@ -513,10 +514,22 @@
                                         <option value="33kv" selected>33 kV</option>
                                     </select>
                                 </div>
+                                
+                                <div id="vr-connection-type-wrap" style="display:none;">
+                                    <label class="vr-calc-label">Connection Type</label>
+                                    <select id="vr-connection-type" class="ivrs-input vr-calc-input" onchange="vrSetConnectionType(this.value)">
+                                        <option value="" selected disabled>-- Select Connection Type --</option>
+                                        <option value="HT">HT</option>
+                                        <option value="LT">LT</option>
+                                    </select>
+                                </div>
                                 <div>
                                     <label class="vr-calc-label">Conductor</label>
                                     <select id="vr-conductor-type" class="ivrs-input vr-calc-input" onchange="vrSetConductorType(this.value)"></select>
                                 </div>
+                            </div>
+                            <div id="vr-connection-type-gate" class="vr-no-print" style="display:none; margin-top:12px; padding:10px 12px; border:1.5px solid #f59e0b; border-radius:12px; background:#fffbeb; font-size:0.74rem; font-weight:800; color:#92400e; align-items:center; gap:6px;">
+                                ⚠️ Please select Connection Type (HT / LT) above before adding points.
                             </div>
                         </div>
                     </div>
@@ -529,6 +542,17 @@
                             </div>
                             <div style="font-size:0.68rem; color:#64748b; margin-bottom:10px; line-height:1.5;">Create the complete point chain of your existing 11kV/33kV feeder once and save it here - in future you only need to load it and add the proposed point, you will not have to enter all points again.</div>
                             <div id="vr-saved-maps-list"></div>
+                        </div>
+                    </div>
+
+                    <div id="vr-download-history-modal" class="vr-no-print" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.55); z-index:200; align-items:flex-end; justify-content:center;">
+                        <div style="background:#fff; width:100%; max-width:420px; max-height:82vh; overflow-y:auto; border-radius:20px 20px 0 0; padding:18px;">
+                            <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:6px;">
+                                <h2 class="vr-calc-heading" style="margin:0;">My Downloaded Calculations</h2>
+                                <button class="vr-calc-menu-btn" onclick="vrToggleDownloadHistoryModal(false)" aria-label="Close">✕</button>
+                            </div>
+                            <div style="font-size:0.68rem; color:#64748b; margin-bottom:10px; line-height:1.5;">Every PDF/Excel you download here (New, Existing or Proposed, any line type) is saved automatically on this device/phone - open it later to edit instead of entering everything again.</div>
+                            <div id="vr-download-history-list"></div>
                         </div>
                     </div>
 
@@ -551,10 +575,15 @@
                                     <tr><td>Weasel (0.9 PF)</td><td style="text-align:right;">1.94</td></tr>
                                     <tr><td>Rabbit (0.9 PF)</td><td style="text-align:right;">3.00</td></tr>
                                     <tr><td colspan="2" style="text-align:center; font-weight:bold; padding:12px 8px; background:#f0f0f0;">11 kV Line — Conductor Constants</td></tr>
-                                    <tr><td>Weasel (0.8 PF)</td><td style="text-align:right;">1020</td></tr>
-                                    <tr><td>Rabbit (0.8 PF)</td><td style="text-align:right;">1576</td></tr>
-                                    <tr><td>Raccoon (0.8 PF)</td><td style="text-align:right;">2380</td></tr>
-                                    <tr><td>Dog (0.8 PF)</td><td style="text-align:right;">3150</td></tr>
+                                    
+                                    <tr><td>Weasel (0.8 PF)</td><td style="text-align:right;">1084</td></tr>
+                                    <tr><td>Rabbit (0.8 PF)</td><td style="text-align:right;">1578</td></tr>
+                                    <tr><td>Raccoon (0.8 PF)</td><td style="text-align:right;">2088</td></tr>
+                                    <tr><td>Dog (0.8 PF)</td><td style="text-align:right;">2414</td></tr>
+                                    <tr><td>Weasel (0.9 PF)</td><td style="text-align:right;">1051</td></tr>
+                                    <tr><td>Rabbit (0.9 PF)</td><td style="text-align:right;">1560</td></tr>
+                                    <tr><td>Raccoon (0.9 PF)</td><td style="text-align:right;">2156</td></tr>
+                                    <tr><td>Dog (0.9 PF)</td><td style="text-align:right;">2550</td></tr>
                                     <tr><td colspan="2" style="text-align:center; font-weight:bold; padding:12px 8px; background:#f0f0f0;">33 kV Line — Conductor Constants</td></tr>
                                     <tr><td>Raccoon (0.9 PF)</td><td style="text-align:right;">19121</td></tr>
                                     <tr><td>Dog (0.9 PF)</td><td style="text-align:right;">22951</td></tr>
@@ -651,6 +680,11 @@
                         <div class="vr-calc-df-strip">
                             <span class="vr-calc-df-label">Diversity Factor Used</span>
                             <span id="vr-df-value" class="vr-calc-df-value"></span>
+                            
+                            <select id="vr-df-type" class="ivrs-input vr-calc-input vr-no-print" style="display:none; width:auto; padding:4px 8px; height:auto;" onchange="vrSetDFType(this.value)">
+                                <option value="urban">Urban (1.5)</option>
+                                <option value="rural">Rural (2.0)</option>
+                            </select>
                             <span id="vr-df-note" style="font-size:12px; color:#555;"></span>
                         </div>
                         <p id="vr-caption" class="vr-calc-caption"></p>
@@ -668,6 +702,9 @@
                         </div>
 
                         <div id="vr-seal-print-2" class="vr-print-only vr-calc-seal-print-row"></div>
+
+                        
+                        <div class="vr-print-only vr-calc-print-footer">Developed by Akhilesh Patidar (AE)</div>
 
                         <div class="vr-calc-seal-box vr-no-print">
                             <h3 style="margin:0 0 12px; font-size:14px; color:#1e40af; font-weight:800;">Seal / Signature (shown on both printed pages)</h3>
@@ -1190,10 +1227,15 @@
                 <div id="revenue-search-upload-freshness-ticker" class="ticker-wrap" style="display:none; margin:0 auto 10px; max-width:320px;"><span class="ticker-text" style="color:#ffffff;"></span></div>
                 <div id="revenue-active-dc-label" style="display:none; width:fit-content; max-width:280px; margin:0 auto 10px; background:#eff6ff; border:1.5px solid #bfdbfe; border-radius:10px; padding:6px 14px; text-align:center; font-size:0.72rem; font-weight:950; color:#1d4ed8;"></div>
                 <div id="revenue-search-input-wrapper" class="input-wrapper relative w-full max-w-[280px] mx-auto">
+                    <div id="revenue-ivrs-field" style="position:relative;">
                     <svg style="position:absolute; left:16px; top:50%; transform:translateY(-50%); width:22px; height:22px; color:#0369a1; pointer-events:none;" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" d="m21 21-4.35-4.35M10.5 18a7.5 7.5 0 1 1 0-15 7.5 7.5 0 0 1 0 15Z"></path>
                     </svg>
-                    <input type="tel" id="revenue-search-ivrs" class="ivrs-input" placeholder="Search IVRS No" style="padding-left:48px; padding-right:48px; text-align:center;" oninput="this.value=this.value.replace(/[^0-9]/g,'').slice(0,10)">
+                    <input type="tel" id="revenue-search-ivrs" class="ivrs-input" placeholder="Search IVRS No" style="padding-left:48px; padding-right:48px; text-align:center;" oninput="this.value=this.value.replace(/[^0-9]/g,'').slice(0,10); scRevSearchSync_();">
+                    </div>
+                    <div id="revenue-meter-field" style="position:relative; margin-top:8px;">
+                        <input type="text" id="revenue-search-meter" class="ivrs-input" placeholder="Search Meter No" autocomplete="off" autocapitalize="characters" style="padding-left:16px; padding-right:16px; text-align:center; text-transform:uppercase;" oninput="this.value=this.value.toUpperCase().replace(/[^A-Z0-9\-\/ ]/g,'').slice(0,20); scRevSearchSync_();">
+                    </div>
                 </div>
                 <button id="revenue-search-btn" onclick="searchRevenueIvrs()" class="search-btn-custom" style="background:linear-gradient(135deg, #38bdf8 0%, #0369a1 100%); display:inline-flex; align-items:center; justify-content:center; text-align:center;">Search</button>
                 <button id="revenue-search-more-btn" onclick="resetRevenueCollectionSearch()" style="display:none; width:145px; height:34px; margin:-8px auto 0; border:none; border-radius:999px; background:#ef4444; color:#ffffff; font-size:0.68rem; font-weight:950; text-transform:uppercase; box-shadow:0 7px 14px rgba(239,68,68,0.22);">Search More IVRS</button>
